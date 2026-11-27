@@ -27,6 +27,12 @@
 
 รายชื่อเต็มอยู่ใน `prisma/user-seeds.ts`
 
+## เจ้าหน้าที่เพิ่มเติม ฝ่ายละ 10 คน (gov01–gov10, ops01–ops10, host01–host10, mis01–mis10)
+
+- สร้างด้วย `node scripts/add-users/gen-accounts.cjs` → รหัสผ่านสุ่มรายคน บันทึกใน `storage/credentials/` (gitignore — ห้าม commit)
+- สิทธิ์ `Task Owner` (ฝ่ายอำนวยการและการเงินได้ `Finance Officer` เพิ่ม) + เป็นสมาชิกฝ่ายของตน
+- เพิ่มลง production: `docker exec -i yunnansports-web node - < apply-<date>.js` (ข้าม username ที่มีอยู่แล้ว ไม่ลบข้อมูลเดิม)
+
 ## งานย่อย (Subtask)
 
 - แต่ละงานย่อยมี **ผู้รับผิดชอบ** (`owner_id`) — คนเดียวรับผิดชอบได้หลายงานย่อยพร้อมกัน

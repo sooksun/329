@@ -38,3 +38,6 @@ next-env.d.ts
 prisma/yunnansports.sql
 *.sql.gz
 *.tar.gz
+
+# บัญชีผู้ใช้/รหัสผ่านที่สร้างด้วย scripts/add-users — ห้าม commit
+storage/credentials/
