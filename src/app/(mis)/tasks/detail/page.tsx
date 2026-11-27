@@ -1,13 +1,11 @@
 import { notFound } from "next/navigation";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { Badge, Card } from "@/components/ui";
 import { TaskDetailLayout } from "@/components/tasks/task-detail-layout";
 import type { SubtaskItem } from "@/types/subtask";
 import { authOptions } from "@/lib/auth";
 import { PageLink } from "@/components/page/page-layout";
-import { linkButtonClasses } from "@/lib/button-styles";
 import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { canUpdateTask, canViewTask } from "@/server/permissions/assert";
 import { getSessionUser } from "@/server/auth/session";

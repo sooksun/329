@@ -43,15 +43,17 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
         resetLoginAttempts(credentials.username, ip);
-        return { id: user.id, name: user.name, email: user.email, roles: user.roles.map((r) => r.role.name) } as any;
+        // roles ไม่อยู่ใน type User ของ next-auth — ส่งต่อให้ callback jwt ผ่านตัวแปร (ไม่ใช้ any)
+        const authUser = { id: user.id, name: user.name, email: user.email, roles: user.roles.map((r) => r.role.name) };
+        return authUser;
       }
     })
   ],
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.id = (user as any).id;
-        token.roles = (user as any).roles ?? [];
+        token.id = user.id;
+        token.roles = (user as { roles?: string[] }).roles ?? [];
         token.rolesCheckedAt = Date.now();
         return token;
       }
@@ -72,8 +74,9 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       // ผู้ใช้ถูกลบ/ปิดใช้งาน → session ไม่มี id → requireApiSession ตอบ 401
-      (session.user as any).id = token.revoked ? undefined : token.id;
-      (session.user as any).roles = token.roles ?? [];
+      const sessionUser = session.user as { id?: string; roles?: string[] };
+      sessionUser.id = token.revoked ? undefined : (token.id as string | undefined);
+      sessionUser.roles = (token.roles as string[] | undefined) ?? [];
       return session;
     }
   }

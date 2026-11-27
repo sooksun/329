@@ -35,7 +35,7 @@ export function TaskDependenciesPanel({
 }) {
   const router = useRouter();
   const [dependsOn, setDependsOn] = useState(initialDependsOn);
-  const [blocked, setBlocked] = useState(initialBlocked);
+  const [blocked] = useState(initialBlocked);
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(false);
 
