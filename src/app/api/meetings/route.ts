@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => ({}));
   const agendas = Array.isArray(body.agendas)
-    ? body.agendas.map((a: { title?: string }, index: number) => ({ title: String(a.title ?? ""), order: index }))
+    ? body.agendas.map((a: { title?: string } | null, index: number) => ({ title: String(a?.title ?? ""), order: index }))
     : String(body.agenda_text ?? "")
         .split("\n")
         .map((line: string) => line.trim())

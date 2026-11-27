@@ -550,3 +550,15 @@ model AuditLog {
 
   @@index([project_id, created_at])
 }
+
+/// แจ้งความประสงค์เข้าร่วมแข่งขันจากหน้า /register (สาธารณะ ไม่ต้อง login)
+model TeamRegistration {
+  id           String   @id @default(cuid())
+  village      String
+  contact_name String
+  phone        String   @db.VarChar(32)
+  email        String?
+  created_at   DateTime @default(now())
+
+  @@index([created_at])
+}

@@ -36,8 +36,13 @@ export const syncDelayedTasks = cache(async (projectId: string) => {
   });
   if (toDelay.length === 0) return;
 
+  // ใส่เงื่อนไขสถานะซ้ำ — งานที่ถูกปิด DONE ระหว่าง findMany กับ updateMany จะไม่ถูกเขียนทับกลับเป็น DELAYED
   await prisma.task.updateMany({
-    where: { id: { in: toDelay.map((task) => task.id) } },
+    where: {
+      id: { in: toDelay.map((task) => task.id) },
+      status: { notIn: ["DONE", "VERIFIED", "DELAYED"] },
+      due_date: { lt: now }
+    },
     data: { status: "DELAYED" }
   });
 

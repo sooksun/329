@@ -66,6 +66,19 @@ export async function PATCH(request: Request) {
     );
   }
 
+  // รายการที่มีธุรกรรมแล้ว actual_amount = ผลรวมธุรกรรม (syncBudgetItemFromTransactions)
+  // ถ้ายอมให้แก้ตรง ค่าจะถูกเขียนทับเงียบ ๆ เมื่อมีการแก้ธุรกรรมครั้งถัดไป
+  if (actual_amount !== undefined && actual_amount !== item.actual_amount) {
+    const txCount = await prisma.budgetTransaction.count({ where: { budget_item_id: id } });
+    if (txCount > 0) {
+      return NextResponse.json(
+        { error: "รายการนี้มีธุรกรรมแล้ว ยอดจ่ายจริงคำนวณจากธุรกรรม — กรุณาแก้ที่ธุรกรรมแทน" },
+        { status: 400 }
+      );
+    }
+  }
+  if (actual_amount === item.actual_amount) actual_amount = undefined;
+
   const status = body.status !== undefined ? String(body.status) : undefined;
   if (status !== undefined && !budgetStatuses.has(status as BudgetStatus)) {
     return NextResponse.json({ error: errors.statusInvalid }, { status: 400 });

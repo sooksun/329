@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { linkButtonClasses } from "@/lib/button-styles";
-import { toastInfo } from "@/lib/toast";
+import { toastError, toastInfo } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export function RegisterForm() {
@@ -26,10 +26,25 @@ export function RegisterForm() {
       return;
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    setLoading(false);
-    toastInfo("รับแจ้งความประสงค์แล้ว — คณะกรรมการจะติดต่อกลับเมื่อเปิดรับลงทะเบียนอย่างเป็นทางการ");
-    formElement.reset();
+    const email = String(form.get("email") ?? "").trim();
+    try {
+      const response = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ village, contactName, phone, email })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        toastError(data?.error ?? "ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่");
+        return;
+      }
+      toastInfo("รับแจ้งความประสงค์แล้ว — คณะกรรมการจะติดต่อกลับเมื่อเปิดรับลงทะเบียนอย่างเป็นทางการ");
+      formElement.reset();
+    } catch {
+      toastError("เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

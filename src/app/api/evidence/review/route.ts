@@ -35,7 +35,9 @@ export async function POST(request: Request) {
     where: { id: body.id },
     data: {
       status: body.status,
-      rejection_reason: body.rejection_reason,
+      // ค่าที่ไม่ใช่ string (ตัวเลข/object) เคยทำให้ Prisma throw → 500; ตัดความยาวกันข้อความยาวผิดปกติ
+      rejection_reason:
+        body.rejection_reason == null ? body.rejection_reason : String(body.rejection_reason).slice(0, 2000),
       reviewed_at: new Date(),
       reviewed_by: userId,
       updated_by: userId

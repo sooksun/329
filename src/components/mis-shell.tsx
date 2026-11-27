@@ -136,6 +136,7 @@ function SidebarPanel({
   const pathname = usePathname();
   const adminNav: NavItem[] = [
     ...(data.user.isAdmin ? [{ href: "/admin/users", label: "จัดการผู้ใช้", icon: Users }] : []),
+    ...(data.user.isAdmin ? [{ href: "/admin/registrations", label: "แจ้งความประสงค์เข้าร่วม", icon: ClipboardList }] : []),
     ...(data.user.canViewAudit ? [{ href: "/audit-log", label: "Audit Log", icon: ScrollText }] : []),
     ...(data.user.isAdmin ? [{ href: "/admin/reset", label: "รีเซ็ตข้อมูลเริ่มงานจริง", icon: RotateCcw }] : [])
   ];

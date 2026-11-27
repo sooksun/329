@@ -5,7 +5,7 @@ import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
 import { forbiddenResponse } from "@/server/permissions/assert";
-import { canManageRisk, canManageRisksGlobally } from "@/server/risks/access";
+import { canManageRisk } from "@/server/risks/access";
 import { createRisk } from "@/server/risks/manage";
 import { getActiveProjectForUser } from "@/server/tenant/project-access";
 
@@ -19,7 +19,8 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   const committeeId = String(body.committee_id ?? "");
   const access = await getCommitteeAccessContext(auth.user, project.id);
-  if (!canManageRisksGlobally(auth.user) && !access.committeeIds.includes(committeeId)) {
+  // เกณฑ์เดียวกับ PATCH/DELETE: risk:manage/global หรือ Committee Lead ของคณะนั้น
+  if (!canManageRisk(auth.user, { committee_id: committeeId }, access)) {
     return forbiddenResponse(errors.riskManageForbidden);
   }
 

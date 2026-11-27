@@ -113,7 +113,7 @@
 | Progress 0–100 | ✅ |
 | แก้งาน/อัปโหลดหลักฐาน จำกัดตามคณะ (ยกเว้น director/secretary/admin) | ✅ |
 | ตรวจหลักฐาน จำกัดตามคณะ (ยกเว้น global admin) | ✅ |
-| แก้งบ: `budget:manage` หรือสมาชิกคณะ「งบประมาณและการเงิน」 | ✅ |
+| แก้งบ: `budget:manage`, Project Director/Secretary หรือสมาชิกคณะ「อำนวยการและการเงิน」 | ✅ |
 | สถานะงานย่อย: ผู้ใช้เลือกเอง (ไม่ auto จากหลักฐาน) | ✅ by design |
 
 ---
@@ -130,7 +130,7 @@
 | `PATCH /api/subtasks/[id]` | committee |
 | `POST /api/evidence/upload` | committee |
 | `POST /api/evidence/review` | `evidence:review` + committee |
-| `PATCH /api/budget/items/[id]` | budget manage / finance committee |
+| `PATCH /api/budget/items/[id]` | budget manage / director / secretary / finance committee |
 | `GET/POST .../budget/items/[id]/transactions` | บันทึกจ่ายจริง → รวม actual |
 | `DELETE .../transactions/[transactionId]` | ลบ + rollup ใหม่ |
 | `GET/POST /api/committees` | committee:manage (global) |

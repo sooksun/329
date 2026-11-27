@@ -15,16 +15,15 @@ export async function GET() {
   const project = await getActiveProjectForUser(auth.user);
   if (!project) return NextResponse.json({ error: errors.noActiveProject }, { status: 404 });
 
+  // รายชื่อผู้ใช้ทั้งองค์กร (username) ส่งให้เฉพาะผู้ที่จัดการสมาชิกคณะได้ — ผู้ใช้ทั่วไปดูคณะ/สมาชิกได้อย่างเดียว
+  const canManageGlobal = canManageCommitteesGlobally(auth.user);
+  const canPickUsers = canManageGlobal || auth.user.roles.includes("Committee Lead");
   const [committees, users] = await Promise.all([
     listCommitteesWithMembers(project.id),
-    listUsersForCommitteePicker(project.id)
+    canPickUsers ? listUsersForCommitteePicker(project.id) : Promise.resolve([])
   ]);
 
-  return NextResponse.json({
-    committees,
-    users,
-    canManageGlobal: canManageCommitteesGlobally(auth.user)
-  });
+  return NextResponse.json({ committees, users, canManageGlobal });
 }
 
 export async function POST(request: Request) {

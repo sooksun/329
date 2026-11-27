@@ -200,12 +200,17 @@ export async function updateUserByAdmin(input: {
     // ชื่อหัวหน้าคณะ/ผู้รับผิดชอบความเสี่ยง/ผู้รับผิดชอบมติประชุม เก็บเป็นข้อความ (ไม่ได้ผูก user)
     // → sync ชื่อใหม่ให้ตรงกับบัญชีผู้ใช้
     const oldName = existing.name;
+    // จับคู่ด้วยชื่อ (ข้อความ) → จำกัดเฉพาะโปรเจกต์ในองค์กรที่ผู้ใช้สังกัด ไม่ให้ไปเปลี่ยนชื่อคนชื่อซ้ำใน tenant อื่น
+    const orgIds = (
+      await tx.organizationMember.findMany({ where: { user_id: input.userId }, select: { organization_id: true } })
+    ).map((m) => m.organization_id);
+    const inUserOrgs = { organization_id: { in: orgIds } };
     const committeesToSync = await tx.committee.findMany({
       where: {
         deleted_at: null,
         owner_name: { not: name },
         OR: [
-          { owner_name: oldName },
+          { owner_name: oldName, project: inUserOrgs },
           { members: { some: { user_id: input.userId, position: { startsWith: "หัวหน้า" } } } }
         ]
       },
@@ -219,10 +224,14 @@ export async function updateUserByAdmin(input: {
       committeesToSync.forEach((c) => affectedProjectIds.add(c.project_id));
     }
     if (oldName !== name) {
-      const risks = await tx.risk.findMany({ where: { owner_name: oldName }, select: { project_id: true } });
-      await tx.risk.updateMany({ where: { owner_name: oldName }, data: { owner_name: name } });
+      const riskWhere = { owner_name: oldName, project: inUserOrgs };
+      const risks = await tx.risk.findMany({ where: riskWhere, select: { project_id: true } });
+      await tx.risk.updateMany({ where: riskWhere, data: { owner_name: name } });
       risks.forEach((r) => affectedProjectIds.add(r.project_id));
-      await tx.meetingActionItem.updateMany({ where: { owner_name: oldName }, data: { owner_name: name } });
+      await tx.meetingActionItem.updateMany({
+        where: { owner_name: oldName, meeting: { project: inUserOrgs } },
+        data: { owner_name: name }
+      });
     }
 
     await tx.auditLog.create({
