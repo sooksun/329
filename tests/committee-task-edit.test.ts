@@ -9,8 +9,10 @@ describe("canEditCommitteeTask", () => {
     expect(canEditCommitteeTask({ id: "u1", roles: ["Committee Lead"] }, task, access)).toBe(true);
   });
 
-  it("allows a task owner (task:update-own) on tasks in their committee", () => {
-    expect(canEditCommitteeTask({ id: "u2", roles: ["Task Owner"] }, task, access)).toBe(true);
+  it("allows a task owner (task:update-own) only on the tasks they own", () => {
+    // behaviour change 2026-11-28: ผู้ใช้ทั่วไปแก้ได้เฉพาะภารกิจของตนเอง ไม่ใช่ทุกงานในคณะ
+    expect(canEditCommitteeTask({ id: "u9", roles: ["Task Owner"] }, task, access)).toBe(true);
+    expect(canEditCommitteeTask({ id: "u2", roles: ["Task Owner"] }, task, access)).toBe(false);
   });
 
   it("denies a committee member that holds no edit permission (e.g. Viewer)", () => {

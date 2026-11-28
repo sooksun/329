@@ -285,6 +285,8 @@ model Subtask {
   owner_id          String?
   title             String
   notes             String?    @db.Text
+  /// true = ใช้รูปภาพ/เอกสารยืนยัน (แสดงส่วนอัปโหลด) · false = ไม่มีรูปภาพ/เอกสารยืนยัน (ซ่อนส่วนอัปโหลด)
+  needs_evidence    Boolean    @default(true)
   status            TaskStatus @default(NOT_STARTED)
   weight            Float      @default(1)
   reported_progress Int        @default(0)

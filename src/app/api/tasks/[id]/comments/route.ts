@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if ("error" in auth) return auth.error;
 
   const taskId = taskIdFromUrl(request);
-  const access = await requireTaskAccess(taskId, auth.user, "edit");
+  const access = await requireTaskAccess(taskId, auth.user, "comment");
   if ("error" in access) {
     if ("response" in access && access.response) return access.response;
     return NextResponse.json({ error: access.error }, { status: access.status });

@@ -85,7 +85,7 @@ export function TaskDetailActions({
         ) : null}
       </div>
       {!canEdit && !mobileSticky ? (
-        <p className="text-sm text-[#667085]">คุณดูภารกิจนี้ได้อย่างเดียว — แก้ไขได้เฉพาะงานในคณะกรรมการของตนเอง</p>
+        <p className="text-sm text-[#667085]">คุณดูภารกิจนี้ได้อย่างเดียว — แก้ไขได้เฉพาะภารกิจที่ตนเองเป็นเจ้าของงาน</p>
       ) : null}
     </>
   );

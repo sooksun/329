@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { can, permissions } from "@/lib/rbac";
 import type { CommitteeAccessContext } from "@/server/auth/committee-access";
-import { canEditCommitteeTask, canViewCommitteeTask, isGlobalTaskAdmin } from "@/server/auth/committee-access";
+import {
+  canEditCommitteeSubtask,
+  canEditCommitteeTask,
+  canParticipateInCommitteeTask,
+  canViewCommitteeTask,
+  isGlobalTaskAdmin
+} from "@/server/auth/committee-access";
 import type { SessionUser } from "@/server/auth/session";
 
 export function forbiddenResponse(message = "ไม่มีสิทธิ์ดำเนินการนี้") {
@@ -21,6 +27,21 @@ export function canUpdateTask(
   access: CommitteeAccessContext
 ) {
   return canEditCommitteeTask(user, task, access);
+}
+
+/** แก้ไขงานย่อย: ผู้ที่แก้ภารกิจแม่ได้ หรือผู้รับผิดชอบงานย่อยนั้น */
+export function canUpdateSubtask(
+  user: SessionUser,
+  task: { committee_id: string; owner_id: string | null },
+  subtask: { owner_id: string | null },
+  access: CommitteeAccessContext
+) {
+  return canEditCommitteeSubtask(user, task, subtask, access);
+}
+
+/** แสดงความคิดเห็นในภารกิจของคณะตนเองได้ แม้ไม่ใช่เจ้าของงาน */
+export function canCommentOnTask(user: SessionUser, task: { committee_id: string }, access: CommitteeAccessContext) {
+  return canParticipateInCommitteeTask(user, task, access);
 }
 
 export function canViewTask(
@@ -47,11 +68,14 @@ export function canVerifyTask(
   return can(user.roles, permissions.evidenceReview) || user.id === task.reviewer_id;
 }
 
+/** อัปโหลดหลักฐาน: ผู้ที่แก้ภารกิจได้ หรือ (เมื่อแนบกับงานย่อย) ผู้รับผิดชอบงานย่อยนั้น */
 export function canUploadEvidence(
   user: SessionUser,
   task: { committee_id: string; owner_id?: string | null },
-  access: CommitteeAccessContext
+  access: CommitteeAccessContext,
+  subtask?: { owner_id?: string | null } | null
 ) {
+  if (subtask) return canEditCommitteeSubtask(user, task, subtask, access);
   return canEditCommitteeTask(user, task, access);
 }
 

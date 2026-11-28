@@ -7,7 +7,7 @@ import { validateSubtaskInput } from "@/lib/rules";
 import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
-import { canUpdateTask, canVerifyTask, forbiddenResponse } from "@/server/permissions/assert";
+import { canUpdateSubtask, canVerifyTask, forbiddenResponse } from "@/server/permissions/assert";
 import { canManageTaskStructure, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
 
 const taskStatuses = new Set<TaskStatus>(["NOT_STARTED", "IN_PROGRESS", "SUBMITTED", "REVISION_REQUIRED", "VERIFIED", "DONE", "DELAYED"]);
@@ -25,7 +25,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: errors.subtaskNotFound }, { status: 404 });
   }
   const access = await getCommitteeAccessContext(auth.user, subtask.task.project_id);
-  if (!canUpdateTask(auth.user, subtask.task, access)) {
+  if (!canUpdateSubtask(auth.user, subtask.task, subtask, access)) {
     return forbiddenResponse(errors.subtaskEditCommitteeOnly);
   }
 
@@ -46,6 +46,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!taskStatuses.has(nextStatus)) {
     return NextResponse.json({ error: errors.statusInvalid }, { status: 400 });
   }
+  if (body.needs_evidence !== undefined && typeof body.needs_evidence !== "boolean") {
+    return NextResponse.json({ error: errors.dataInvalid }, { status: 400 });
+  }
+  const needsEvidence: boolean = body.needs_evidence ?? subtask.needs_evidence;
   if (nextStatus === "VERIFIED" && subtask.status !== "VERIFIED" && !canVerify) {
     return forbiddenResponse(errors.verifyReviewerOnly);
   }
@@ -59,6 +63,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const updateData: {
     title: string;
     notes: string | null;
+    needs_evidence: boolean;
     status: TaskStatus;
     reported_progress: number;
     verified_progress: number;
@@ -67,6 +72,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   } = {
     title,
     notes,
+    needs_evidence: needsEvidence,
     status: nextStatus,
     reported_progress: reportedProgress,
     verified_progress: verifiedProgress,

@@ -7,7 +7,7 @@ import type { SubtaskItem } from "@/types/subtask";
 import { authOptions } from "@/lib/auth";
 import { PageLink } from "@/components/page/page-layout";
 import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
-import { canUpdateTask, canViewTask } from "@/server/permissions/assert";
+import { canCommentOnTask, canUpdateSubtask, canUpdateTask, canViewTask } from "@/server/permissions/assert";
 import { getSessionUser } from "@/server/auth/session";
 import { getTaskDetailPageData } from "@/server/project/loaders/task-detail";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +37,7 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
   const access = user ? await getCommitteeAccessContext(user, data.project.id) : null;
   const canView = user && access ? canViewTask(user, task, access) : false;
   const canEdit = user && access ? canUpdateTask(user, task, access) : false;
+  const canComment = user && access ? canCommentOnTask(user, task, access) : false;
 
   if (!canView || !user) {
     return (
@@ -94,6 +95,8 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
     id: subtask.id,
     title: subtask.title,
     notes: subtask.notes ?? null,
+    needs_evidence: subtask.needs_evidence,
+    can_edit: access ? canUpdateSubtask(user, task, subtask, access) : false,
     status: subtask.status,
     reported_progress: subtask.reported_progress,
     verified_progress: subtask.verified_progress,
@@ -197,7 +200,7 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
         <TaskCommentsPanel
           taskId={task.id}
           initialComments={initialComments}
-          canEdit={canEdit}
+          canEdit={canComment}
           currentUserId={user.id}
           isAdmin={can(user.roles, permissions.admin)}
         />
@@ -206,7 +209,7 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
       <Card className="p-4 sm:p-5">
         <h2 className="text-base font-black sm:text-lg">งานย่อย</h2>
         <p className="mb-4 mt-1 text-sm leading-relaxed text-[#667085]">
-          แก้ไข บันทึกข้อความ และอัปโหลดรูปแยกรายงานย่อย — สมาชิกคณะแก้ไขได้เฉพาะคณะของตนเอง
+          แก้ไข บันทึกข้อความ และอัปโหลดรูปแยกรายงานย่อย — แก้ไขได้เฉพาะภารกิจของตนเอง หรืองานย่อยที่ตนเองรับผิดชอบ
         </p>
         <SubtaskEditor
           subtasks={subtasks}

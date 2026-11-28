@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { can, permissions } from "../src/lib/rbac";
 import {
+  canEditCommitteeSubtask,
   canEditCommitteeTask,
   canViewCommitteeTask,
   filterTasksByCommitteeAccess,
@@ -8,6 +9,7 @@ import {
 } from "../src/server/auth/committee-access";
 import {
   canReviewEvidence,
+  canCommentOnTask,
   canUpdateTask,
   canUploadEvidence,
   canViewDashboard,
@@ -58,6 +60,37 @@ describe("Committee-scoped task access", () => {
     expect(canEditCommitteeTask(committeeMember, foreignTask, memberAccess)).toBe(false);
     expect(canUpdateTask(committeeMember, ownTask, memberAccess)).toBe(true);
     expect(canUpdateTask(committeeMember, foreignTask, memberAccess)).toBe(false);
+  });
+
+  it("limits an ordinary user to tasks they own", () => {
+    const staff = { id: "s1", roles: ["Task Owner"] };
+    const mine = { committee_id: sportCommittee, owner_id: "s1" };
+    const colleagues = { committee_id: sportCommittee, owner_id: "s2" };
+    const unowned = { committee_id: sportCommittee, owner_id: null };
+    const mineElsewhere = { committee_id: venueCommittee, owner_id: "s1" };
+
+    expect(canUpdateTask(staff, mine, memberAccess)).toBe(true);
+    expect(canUpdateTask(staff, colleagues, memberAccess)).toBe(false);
+    expect(canUpdateTask(staff, unowned, memberAccess)).toBe(false);
+    expect(canUpdateTask(staff, mineElsewhere, memberAccess)).toBe(false);
+    expect(canUploadEvidence(staff, colleagues, memberAccess)).toBe(false);
+    // ยังแสดงความคิดเห็นในงานของคณะตนเองได้
+    expect(canCommentOnTask(staff, colleagues, memberAccess)).toBe(true);
+    expect(canCommentOnTask(staff, mineElsewhere, memberAccess)).toBe(false);
+    // หัวหน้าคณะแก้ได้ทุกงานในคณะตนเอง
+    expect(canUpdateTask({ id: "l1", roles: ["Committee Lead"] }, colleagues, memberAccess)).toBe(true);
+  });
+
+  it("lets a subtask owner edit only that subtask", () => {
+    const staff = { id: "s1", roles: ["Task Owner"] };
+    const colleagues = { committee_id: sportCommittee, owner_id: "s2" };
+
+    expect(canEditCommitteeSubtask(staff, colleagues, { owner_id: "s1" }, memberAccess)).toBe(true);
+    expect(canEditCommitteeSubtask(staff, colleagues, { owner_id: "s2" }, memberAccess)).toBe(false);
+    expect(canEditCommitteeSubtask(staff, colleagues, { owner_id: null }, memberAccess)).toBe(false);
+    expect(canUploadEvidence(staff, colleagues, memberAccess, { owner_id: "s1" })).toBe(true);
+    expect(canUploadEvidence(staff, colleagues, memberAccess, { owner_id: "s2" })).toBe(false);
+    expect(canEditCommitteeSubtask({ id: "v", roles: ["Viewer"] }, colleagues, { owner_id: "v" }, memberAccess)).toBe(false);
   });
 
   it("allows global admin to edit any committee", () => {

@@ -42,6 +42,8 @@ function SubtaskCard({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // ตัวเลือกในฟอร์มแก้ไข — ส่วนอัปโหลดจะแสดง/ซ่อนตามค่าที่บันทึกแล้ว (subtask.needs_evidence)
+  const [needsEvidence, setNeedsEvidence] = useState(subtask.needs_evidence);
 
   async function saveSubtask(form: HTMLFormElement) {
     setSaving(true);
@@ -53,6 +55,7 @@ function SubtaskCard({
         body: JSON.stringify({
           title: String(values.get("title") ?? subtask.title),
           notes: String(values.get("notes") ?? ""),
+          needs_evidence: needsEvidence,
           status: String(values.get("status") ?? subtask.status),
           reported_progress: Number(values.get("reported_progress") ?? subtask.reported_progress),
           verified_progress: Number(values.get("verified_progress") ?? subtask.verified_progress),
@@ -113,7 +116,13 @@ function SubtaskCard({
         <div className="flex items-center gap-2">
           <Badge>{thaiStatus(subtask.status)}</Badge>
           {canEdit ? (
-            <Button type="button" onClick={() => setEditing((value) => !value)}>
+            <Button
+              type="button"
+              onClick={() => {
+                setNeedsEvidence(subtask.needs_evidence); // เปิด/ปิดฟอร์ม = เริ่มจากค่าที่บันทึกไว้
+                setEditing((value) => !value);
+              }}
+            >
               <Pencil size={14} /> {editing ? "ปิด" : "แก้ไข"}
             </Button>
           ) : null}
@@ -121,7 +130,7 @@ function SubtaskCard({
       </div>
 
       <div className="mt-3 grid gap-2 text-xs text-[#667085] md:grid-cols-2">
-        <span>รายงาน {subtask.reported_progress}%</span>
+        <span>ระดับความสำเร็จ {subtask.reported_progress}%</span>
         <span>ตรวจ {subtask.verified_progress}%</span>
       </div>
       <ProgressBar value={subtask.verified_progress} />
@@ -148,6 +157,25 @@ function SubtaskCard({
               defaultValue={subtask.notes ?? ""}
             />
           </label>
+          <fieldset className="text-sm">
+            <legend className="font-bold">การยืนยันงานย่อยนี้</legend>
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-md border bg-white px-3 py-2">
+                <input type="radio" name="needs_evidence" className="mt-1" checked={needsEvidence} onChange={() => setNeedsEvidence(true)} />
+                <span>
+                  <b>ใช้รูปภาพ / เอกสารยืนยัน</b>
+                  <span className="block text-xs text-[#667085]">เปิดให้อัปโหลดรูปภาพและไฟล์</span>
+                </span>
+              </label>
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-md border bg-white px-3 py-2">
+                <input type="radio" name="needs_evidence" className="mt-1" checked={!needsEvidence} onChange={() => setNeedsEvidence(false)} />
+                <span>
+                  <b>ไม่มีรูปภาพ / เอกสารยืนยัน</b>
+                  <span className="block text-xs text-[#667085]">ซ่อนส่วนอัปโหลดรูปภาพและไฟล์</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
           {canAssignOwner ? (
             <label className="block text-sm font-bold">
               ผู้รับผิดชอบงานย่อย
@@ -173,14 +201,17 @@ function SubtaskCard({
               </select>
             </label>
             <label className="text-sm font-bold">
-              ความคืบหน้าที่รายงาน (%)
+              ระดับความสำเร็จ (1–100) <span className="text-[#b42318]">*</span>
               <input
                 name="reported_progress"
                 type="number"
-                min={0}
+                min={1}
                 max={100}
+                step={1}
+                required
                 className="mt-1 h-10 w-full rounded-md border px-3"
-                defaultValue={subtask.reported_progress}
+                // งานที่ยังเป็น 0 ให้ช่องว่างไว้ — บังคับให้กรอกค่าจริงก่อนบันทึก
+                defaultValue={subtask.reported_progress > 0 ? subtask.reported_progress : ""}
               />
             </label>
             <label className="text-sm font-bold">
@@ -201,7 +232,7 @@ function SubtaskCard({
         </form>
       ) : null}
 
-      {canEdit ? (
+      {canEdit && subtask.needs_evidence ? (
         <form
           className="mt-4 grid gap-3 rounded-md border border-[#e7e2d7] p-3"
           onSubmit={(event) => {
@@ -257,7 +288,9 @@ function SubtaskCard({
           ))}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-[#667085]">ยังไม่มีรูป/หลักฐานสำหรับงานย่อยนี้</p>
+        <p className="mt-3 text-sm text-[#667085]">
+          {subtask.needs_evidence ? "ยังไม่มีรูป/หลักฐานสำหรับงานย่อยนี้" : "งานย่อยนี้ไม่ใช้รูปภาพ/เอกสารยืนยัน"}
+        </p>
       )}
     </div>
   );
@@ -283,14 +316,18 @@ export function SubtaskEditor({
   return (
     <div className="space-y-4">
       {!canEdit ? (
-        <p className="text-sm text-[#667085]">คุณมีสิทธิ์ดูอย่างเดียว — แก้ไขงานย่อยได้เฉพาะในคณะกรรมการที่ตนเองรับผิดชอบ · ประธาน/Admin แก้ไขได้ทุกคณะ</p>
+        <p className="text-sm text-[#667085]">
+          {subtasks.some((subtask) => subtask.can_edit)
+            ? "คุณแก้ไขได้เฉพาะงานย่อยที่ตนเองรับผิดชอบ"
+            : "คุณมีสิทธิ์ดูอย่างเดียว — แก้ไขได้เฉพาะภารกิจของตนเอง หรืองานย่อยที่ตนเองรับผิดชอบ · หัวหน้าคณะแก้ได้ทั้งคณะ · ประธาน/Admin แก้ได้ทุกคณะ"}
+        </p>
       ) : null}
       {subtasks.map((subtask) => (
         <SubtaskCard
           key={subtask.id}
           subtask={subtask}
           taskId={taskId}
-          canEdit={canEdit}
+          canEdit={canEdit || subtask.can_edit}
           canAssignOwner={canAssignOwner}
           assignableUsers={assignableUsers}
         />

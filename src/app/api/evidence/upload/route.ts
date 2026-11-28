@@ -42,14 +42,14 @@ export async function POST(request: Request) {
   }
 
   const access = await getCommitteeAccessContext(auth.user, task.project_id);
-  if (!canUploadEvidence(auth.user, task, access)) {
-    return forbiddenResponse("คุณอัปโหลดหลักฐานได้เฉพาะภารกิจในคณะกรรมการของตนเอง");
+  // โหลดงานย่อยก่อนตรวจสิทธิ์ — ผู้รับผิดชอบงานย่อยอัปโหลดให้งานย่อยของตนเองได้ แม้ไม่ใช่เจ้าของภารกิจ
+  const subtask = subtaskId
+    ? await prisma.subtask.findFirst({ where: { id: subtaskId, task_id: task.id, deleted_at: null } })
+    : null;
+  if (!canUploadEvidence(auth.user, task, access, subtask)) {
+    return forbiddenResponse("คุณอัปโหลดหลักฐานได้เฉพาะภารกิจของตนเอง หรืองานย่อยที่ตนเองรับผิดชอบ");
   }
-
-  if (subtaskId) {
-    const subtask = await prisma.subtask.findFirst({ where: { id: subtaskId, task_id: task.id, deleted_at: null } });
-    if (!subtask) return NextResponse.json({ error: "ไม่พบงานย่อยของภารกิจนี้" }, { status: 404 });
-  }
+  if (subtaskId && !subtask) return NextResponse.json({ error: "ไม่พบงานย่อยของภารกิจนี้" }, { status: 404 });
 
   const bytes = Buffer.from(await file.arrayBuffer());
   // ตรวจชนิดจากเนื้อไฟล์ — MIME/นามสกุลจาก client ปลอมได้ (และแอปมือถือส่ง octet-stream)
