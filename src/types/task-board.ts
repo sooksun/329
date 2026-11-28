@@ -23,6 +23,9 @@ export type TaskBoardFilters = {
   search?: string;
 };
 
+/** สถานะที่เลิกให้เลือกแล้ว (2026-11-28) — บอร์ดแสดงคอลัมน์เหล่านี้เฉพาะเมื่อยังมีภารกิจเดิมค้างอยู่ */
+export const LEGACY_TASK_STATUSES: readonly string[] = ["SUBMITTED", "REVISION_REQUIRED", "VERIFIED"];
+
 export const TASK_BOARD_STATUSES = [
   "NOT_STARTED",
   "IN_PROGRESS",

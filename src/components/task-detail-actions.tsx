@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { errors } from "@/lib/messages";
 import { toastError, toastSaved } from "@/lib/toast";
+import { thaiStatus } from "@/lib/utils";
 
 type TaskEdit = {
   id: string;
@@ -14,15 +15,19 @@ type TaskEdit = {
   verified_progress: number;
 };
 
+// สถานะที่ให้เลือกในฟอร์ม — ตัด ส่งตรวจ/ต้องแก้ไข/ตรวจแล้ว ออกแล้ว (งานเดิมที่ค้างสถานะเหล่านั้นยังแสดงค่าเดิมไว้ ดู statusOptions)
 const statuses = [
   ["NOT_STARTED", "ยังไม่เริ่ม"],
   ["IN_PROGRESS", "กำลังดำเนินการ"],
-  ["SUBMITTED", "ส่งตรวจ"],
-  ["REVISION_REQUIRED", "ต้องแก้ไข"],
-  ["VERIFIED", "ตรวจแล้ว"],
   ["DONE", "เสร็จสิ้น"],
   ["DELAYED", "ล่าช้า"]
-];
+] as const;
+
+/** ตัวเลือกสถานะ + สถานะเดิมของงาน ถ้าเป็นสถานะที่ไม่ให้เลือกแล้ว (กันค่าถูกเปลี่ยนเองตอนกดบันทึก) */
+function statusOptions(current: string): Array<readonly [string, string]> {
+  if (statuses.some(([value]) => value === current)) return [...statuses];
+  return [[current, `${thaiStatus(current)} (สถานะเดิม)`], ...statuses];
+}
 
 export function TaskDetailActions({
   task,
@@ -117,7 +122,7 @@ export function TaskDetailActions({
         <label className="text-sm font-bold">
           สถานะ
           <select name="status" className="mt-1 h-10 w-full rounded-md border px-3" defaultValue={task.status}>
-            {statuses.map(([value, label]) => (
+            {statusOptions(task.status).map(([value, label]) => (
               <option key={value} value={value} disabled={value === "DONE" && !canClose}>
                 {label}
                 {value === "DONE" && !canClose ? " (ยังปิดไม่ได้)" : ""}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { TaskCard } from "@/components/tasks/task-card";
 import { thaiStatus } from "@/lib/utils";
-import { TASK_BOARD_STATUSES, type TaskBoardFilters, type TaskBoardItem } from "@/types/task-board";
+import { LEGACY_TASK_STATUSES, TASK_BOARD_STATUSES, type TaskBoardFilters, type TaskBoardItem } from "@/types/task-board";
 
 function filterHref(key: string, value?: string, current?: TaskBoardFilters) {
   const params = new URLSearchParams();
@@ -39,6 +39,11 @@ export function TasksBoard({
     for (const task of tasks) map.set(task.status, (map.get(task.status) ?? 0) + 1);
     return map;
   }, [tasks]);
+
+  // คอลัมน์ของสถานะที่เลิกใช้ แสดงเฉพาะเมื่อยังมีภารกิจค้างอยู่ — ไม่ให้งานเดิมหายไปจากบอร์ด
+  const boardStatuses = TASK_BOARD_STATUSES.filter(
+    (status) => !LEGACY_TASK_STATUSES.includes(status) || (counts.get(status) ?? 0) > 0
+  );
 
   const mobileStatus =
     filters.status && (TASK_BOARD_STATUSES as readonly string[]).includes(filters.status) ? filters.status : null;
@@ -90,8 +95,8 @@ export function TasksBoard({
       </div>
 
       {/* Desktop: Kanban */}
-      <div className="hidden gap-3 lg:grid lg:grid-cols-4 xl:grid-cols-7">
-        {TASK_BOARD_STATUSES.map((status) => {
+      <div className={`hidden gap-3 lg:grid lg:grid-cols-4 ${boardStatuses.length > 4 ? "xl:grid-cols-7" : ""}`}>
+        {boardStatuses.map((status) => {
           // ตัดที่ 12 ใบต่อคอลัมน์เพื่อไม่ให้หน้ายาว — เลือกกรองสถานะนั้นแล้วแสดงครบ และนับจำนวนจริงเสมอ
           const allInColumn = tasks.filter((task) => task.status === status);
           const columnTasks = filters.status === status ? allInColumn : allInColumn.slice(0, KANBAN_COLUMN_LIMIT);
