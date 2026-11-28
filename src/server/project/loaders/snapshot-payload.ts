@@ -68,7 +68,7 @@ export async function buildSnapshotPayload() {
       })),
     riskMatrix: buildRiskMatrix(risks),
     evidenceSummary: summary.evidenceCoverage,
-    next7DaysTasks: summary.next7DaysTasks.map((task) => `${task.code} ${task.title}`),
+    next7DaysTasks: summary.next7DaysTasks.slice(0, 8).map((task) => `${task.code} ${task.title}`),
     decisionsNeeded: meetings
       .flatMap((meeting) => meeting.actionItems)
       .filter((item) => item.status !== "DONE")

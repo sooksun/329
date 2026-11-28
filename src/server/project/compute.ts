@@ -33,7 +33,8 @@ export function computeProjectSummary(input: {
     evidenceCoverage: Math.round(
       (tasks.filter((task) => task.evidence.some((item) => item.status === "APPROVED")).length / Math.max(1, tasks.length)) * 100
     ),
-    next7DaysTasks: tasks.filter((task) => task.due_date >= now && task.due_date <= next).slice(0, 8),
+    // ไม่ตัดจำนวนที่นี่ — หน้า dashboard กรองตามสิทธิ์ของผู้ใช้ก่อนแล้วค่อยตัดเหลือ 8 (ข้อมูลนี้ cache ร่วมกันทุกคน)
+    next7DaysTasks: tasks.filter((task) => task.due_date >= now && task.due_date <= next),
     budget: {
       planned: project.planned_budget || budgetItems.reduce((sum, item) => sum + item.planned_amount, 0),
       requested: budgetItems.reduce((sum, item) => sum + item.requested_amount, 0),

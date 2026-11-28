@@ -14,6 +14,10 @@ import {
   SplitLayout
 } from "@/components/page/page-layout";
 import { linkButtonClasses } from "@/lib/button-styles";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
+import { getSessionUser } from "@/server/auth/session";
 import { getDashboardPageData } from "@/server/project/loaders/dashboard";
 import { formatThaiEventPeriod } from "@/lib/event-calendar";
 import { formatThaiDateShort } from "@/lib/format-date";
@@ -22,6 +26,11 @@ import { formatBaht, formatThaiDate } from "@/lib/utils";
 export default async function DashboardPage() {
   const data = await getDashboardPageData();
   if (!data) notFound();
+
+  // รายการงานใกล้ครบกำหนด: ผู้ใช้ทั่วไปเห็นเฉพาะงานของตนเอง (ตัวเลข KPI ด้านล่างยังเป็นยอดรวมทั้งโครงการ)
+  const user = getSessionUser(await getServerSession(authOptions));
+  const access = user ? await getCommitteeAccessContext(user, data.project.id) : null;
+  const upcomingTasks = (access ? filterTasksByCommitteeAccess(data.summary.next7DaysTasks, access) : []).slice(0, 8);
 
   const kpis = [
     ["ภารกิจทั้งหมด", data.summary.totalTasks, "จำนวนงานในโปรเจกต์"],
@@ -143,7 +152,7 @@ export default async function DashboardPage() {
         aside={
           <SectionCard title="ภารกิจ 7 วันข้างหน้า">
             <div className="space-y-3">
-              {data.summary.next7DaysTasks.map((task) => (
+              {upcomingTasks.map((task) => (
                 <Link
                   href={`/tasks/detail?id=${task.id}`}
                   key={task.id}
