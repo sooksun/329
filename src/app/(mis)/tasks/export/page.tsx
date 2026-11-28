@@ -4,8 +4,23 @@ import { MetricGrid, MetricTile, PageHeader, PageLink, PageStack, SectionCard } 
 import { TASK_EXPORT_HEADERS } from "@/lib/task-export";
 import { getTaskExportPageData } from "@/server/project/loaders/task-export";
 
+const PAGE_SIZE = 40;
+
+/** เลขหน้าที่จะแสดงเป็นปุ่ม: หน้าแรก หน้าสุดท้าย และรอบหน้าปัจจุบัน — null คือจุดไข่ปลา */
+function pageWindow(current: number, total: number): Array<number | null> {
+  const wanted = new Set([1, total, current - 1, current, current + 1]);
+  const pages = [...wanted].filter((page) => page >= 1 && page <= total).sort((a, b) => a - b);
+  const result: Array<number | null> = [];
+  for (const page of pages) {
+    const previous = result[result.length - 1];
+    if (typeof previous === "number" && page - previous > 1) result.push(null);
+    result.push(page);
+  }
+  return result;
+}
+
 type TaskExportPageProps = {
-  searchParams?: Promise<{ committee?: string }>;
+  searchParams?: Promise<{ committee?: string; page?: string }>;
 };
 
 export default async function TaskExportPage({ searchParams }: TaskExportPageProps) {
@@ -14,7 +29,20 @@ export default async function TaskExportPage({ searchParams }: TaskExportPagePro
   const data = await getTaskExportPageData(committeeId);
   if (!data) notFound();
 
-  const previewRows = data.rows.slice(0, 40);
+  const totalRows = data.rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  // เลขหน้าที่ไม่ถูกต้องหรือเกินช่วง (เช่น เปลี่ยนตัวกรองแล้วแถวลดลง) ให้ตกมาอยู่ในช่วงที่มีจริง
+  const page = Math.min(totalPages, Math.max(1, Number.isFinite(requestedPage) ? requestedPage : 1));
+  const firstIndex = (page - 1) * PAGE_SIZE;
+  const previewRows = data.rows.slice(firstIndex, firstIndex + PAGE_SIZE);
+  const pageHref = (target: number) => {
+    const query = new URLSearchParams();
+    if (committeeId) query.set("committee", committeeId);
+    if (target > 1) query.set("page", String(target));
+    const text = query.toString();
+    return text ? `/tasks/export?${text}` : "/tasks/export";
+  };
 
   return (
     <PageStack>
@@ -64,7 +92,7 @@ export default async function TaskExportPage({ searchParams }: TaskExportPagePro
       </SectionCard>
 
       <SectionCard
-        title="ตัวอย่างข้อมูล (40 แถวแรก)"
+        title="ข้อมูลที่จะส่งออก"
         action={
           <TaskExportDownloadButton
             format="csv"
@@ -88,7 +116,7 @@ export default async function TaskExportPage({ searchParams }: TaskExportPagePro
             </thead>
             <tbody>
               {previewRows.map((row, index) => (
-                <tr key={`${row.task_code}-${index}`} className="border-b border-[#f0ebe0] align-top">
+                <tr key={`${row.task_code}-${firstIndex + index}`} className="border-b border-[#f0ebe0] align-top">
                   {TASK_EXPORT_HEADERS.map((header) => (
                     <td key={header.key} className="max-w-[220px] px-2 py-2 whitespace-pre-wrap break-words">
                       {row[header.key] || "—"}
@@ -100,8 +128,29 @@ export default async function TaskExportPage({ searchParams }: TaskExportPagePro
           </table>
         </div>
         {!previewRows.length ? <p className="text-sm text-[#667085]">ไม่มีข้อมูลตามตัวกรองนี้</p> : null}
-        {data.rows.length > previewRows.length ? (
-          <p className="mt-3 text-xs text-[#667085]">แสดง {previewRows.length} จาก {data.rows.length} แถว — ดาวน์โหลดไฟล์เพื่อดูทั้งหมด</p>
+        {previewRows.length ? (
+          <nav aria-label="เลือกหน้าของตาราง" className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#667085]">
+              แสดงแถว {firstIndex + 1}–{firstIndex + previewRows.length} จาก {totalRows} แถว
+            </p>
+            {totalPages > 1 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {page > 1 ? <PageLink href={pageHref(page - 1)}>ก่อนหน้า</PageLink> : null}
+                {pageWindow(page, totalPages).map((target, index) =>
+                  target === null ? (
+                    <span key={`gap-${index}`} className="px-1 text-sm text-[#667085]">
+                      …
+                    </span>
+                  ) : (
+                    <PageLink key={target} href={pageHref(target)} active={target === page}>
+                      {target}
+                    </PageLink>
+                  )
+                )}
+                {page < totalPages ? <PageLink href={pageHref(page + 1)}>ถัดไป</PageLink> : null}
+              </div>
+            ) : null}
+          </nav>
         ) : null}
       </SectionCard>
     </PageStack>
