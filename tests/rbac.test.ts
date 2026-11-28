@@ -77,8 +77,14 @@ describe("Committee-scoped task access", () => {
     // ยังแสดงความคิดเห็นในงานของคณะตนเองได้
     expect(canCommentOnTask(staff, colleagues, memberAccess)).toBe(true);
     expect(canCommentOnTask(staff, mineElsewhere, memberAccess)).toBe(false);
-    // หัวหน้าคณะแก้ได้ทุกงานในคณะตนเอง
-    expect(canUpdateTask({ id: "l1", roles: ["Committee Lead"] }, colleagues, memberAccess)).toBe(true);
+    // หัวหน้าคณะก็แก้ได้เฉพาะงานของตนเอง — ผู้บันทึกข้อมูลแก้ได้ทั้งคณะ
+    const lead = { id: "l1", roles: ["Committee Lead"] };
+    expect(canUpdateTask(lead, colleagues, memberAccess)).toBe(false);
+    expect(canUpdateTask(lead, { committee_id: sportCommittee, owner_id: "l1" }, memberAccess)).toBe(true);
+    expect(canEditCommitteeSubtask(lead, colleagues, { owner_id: "l1" }, memberAccess)).toBe(true);
+    expect(canCommentOnTask(lead, colleagues, memberAccess)).toBe(true);
+    expect(canUpdateTask({ id: "r1", roles: ["Data Recorder"] }, colleagues, memberAccess)).toBe(true);
+    expect(canUpdateTask({ id: "r1", roles: ["Data Recorder"] }, mineElsewhere, memberAccess)).toBe(false);
   });
 
   it("lets a subtask owner edit only that subtask", () => {

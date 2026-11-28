@@ -23,6 +23,8 @@ export type ManagedTask = {
   start_date: string;
   due_date: string;
   due_label: string;
+  /** ผู้ใช้ปัจจุบันแก้/ลบภารกิจนี้ได้ (หัวหน้าคณะ: เฉพาะงานของตนเอง) */
+  can_manage: boolean;
   committee_id: string;
   committee_name: string;
   owner_id: string;
@@ -303,7 +305,7 @@ export function TaskManager({
               </tr>
             ) : null}
             {visible.map((task) => {
-              const editable = manageable.has(task.committee_id);
+              const editable = task.can_manage;
               // เทียบสตริง YYYY-MM-DD ได้ตรงๆ — งานที่ปิดแล้วไม่นับว่าเลยกำหนด
               const overdue = task.status !== "DONE" && task.due_date < today;
               return (

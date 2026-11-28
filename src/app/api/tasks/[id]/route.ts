@@ -7,7 +7,7 @@ import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
 import { canUpdateTask, canVerifyTask, forbiddenResponse } from "@/server/permissions/assert";
-import { canConfirmDoneAsOwner, canManageTaskStructure, cleanText, isPriority, parseDateInput } from "@/server/tasks/manage";
+import { canConfirmDoneAsOwner, canManageTask, canManageTaskStructure, cleanText, isPriority, parseDateInput } from "@/server/tasks/manage";
 
 const taskStatuses = new Set<TaskStatus>(["NOT_STARTED", "IN_PROGRESS", "SUBMITTED", "REVISION_REQUIRED", "VERIFIED", "DONE", "DELAYED"]);
 
@@ -46,7 +46,7 @@ export async function PATCH(request: Request) {
   const wantsStructure = STRUCTURE_FIELDS.some((field) => body[field] !== undefined);
   if (wantsStructure) {
     if (!canManageTaskStructure(user, task.committee_id, access)) {
-      return forbiddenResponse("คุณไม่มีสิทธิ์แก้รายละเอียดของภารกิจนี้ (เฉพาะหัวหน้าคณะหรือผู้ดูแลโครงการ)");
+      return forbiddenResponse("คุณไม่มีสิทธิ์แก้รายละเอียดของภารกิจนี้ (เฉพาะหัวหน้าคณะที่เป็นเจ้าของงาน หรือผู้ดูแลโครงการ)");
     }
     if (body.description !== undefined) structure.description = cleanText(body.description, 5000) || null;
     if (body.success_criteria !== undefined) {
@@ -179,12 +179,21 @@ export async function DELETE(request: Request) {
   if (!id) return NextResponse.json({ error: errors.taskIdRequired }, { status: 400 });
   const task = await prisma.task.findUnique({
     where: { id },
-    select: { id: true, code: true, title: true, project_id: true, committee_id: true, deleted_at: true, _count: { select: { subtasks: true } } }
+    select: {
+      id: true,
+      code: true,
+      title: true,
+      project_id: true,
+      committee_id: true,
+      owner_id: true,
+      deleted_at: true,
+      _count: { select: { subtasks: true } }
+    }
   });
   if (!task || task.deleted_at) return NextResponse.json({ error: errors.taskNotFound }, { status: 404 });
   const access = await getCommitteeAccessContext(user, task.project_id);
-  if (!canManageTaskStructure(user, task.committee_id, access)) {
-    return forbiddenResponse("คุณไม่มีสิทธิ์ลบภารกิจนี้ (เฉพาะหัวหน้าคณะหรือผู้ดูแลโครงการ)");
+  if (!canManageTask(user, task, access)) {
+    return forbiddenResponse("คุณไม่มีสิทธิ์ลบภารกิจนี้ (หัวหน้าคณะลบได้เฉพาะภารกิจของตนเอง)");
   }
 
   const now = new Date();

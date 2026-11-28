@@ -2,7 +2,7 @@ import type { Priority } from "@prisma/client";
 import { can, permissions } from "@/lib/rbac";
 import { prisma } from "@/lib/prisma";
 import { weightedProgress } from "@/lib/rules";
-import type { CommitteeAccessContext } from "@/server/auth/committee-access";
+import { canEditCommitteeTask, type CommitteeAccessContext } from "@/server/auth/committee-access";
 import type { SessionUser } from "@/server/auth/session";
 
 export const PRIORITIES: Priority[] = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
@@ -14,13 +14,26 @@ export function isPriority(value: unknown): value is Priority {
 }
 
 /**
- * เพิ่ม/ลบภารกิจ-งานย่อย และแก้โครงสร้างภารกิจ (รายละเอียด เกณฑ์ วิธีปิดงาน กำหนดเวลา เจ้าของงาน)
+ * จัดการโครงสร้างภารกิจ "ในคณะนั้น" ได้ (เพิ่มภารกิจใหม่ / เป็นเงื่อนไขแรกของการแก้-ลบ)
  * = ผู้ดูแลโครงการ หรือผู้มี task:manage (หัวหน้าคณะ/ผู้บันทึกข้อมูล) ที่เป็นสมาชิกคณะนั้น
  * เจ้าหน้าที่ทั่วไป (task:update-own) รายงานความคืบหน้าได้ แต่แก้โครงสร้างไม่ได้
+ * การแก้/ลบภารกิจที่มีอยู่แล้ว ใช้ canManageTask ซึ่งดูความเป็นเจ้าของงานด้วย
  */
 export function canManageTaskStructure(user: SessionUser, committeeId: string, access: CommitteeAccessContext) {
   if (access.isGlobalAdmin) return true;
   return access.committeeIds.includes(committeeId) && can(user.roles, permissions.taskManage);
+}
+
+/**
+ * แก้โครงสร้าง ลบ หรือเพิ่ม/ลบงานย่อยของ "ภารกิจนี้" ได้ = มีสิทธิ์จัดการโครงสร้างในคณะ และแก้ภารกิจนี้ได้
+ * (หัวหน้าคณะ: เฉพาะภารกิจที่ตนเองเป็นเจ้าของงาน · ผู้บันทึกข้อมูล: ทั้งคณะ · ผู้ดูแลโครงการ: ทุกคณะ)
+ */
+export function canManageTask(
+  user: SessionUser,
+  task: { committee_id: string; owner_id: string | null },
+  access: CommitteeAccessContext
+) {
+  return canManageTaskStructure(user, task.committee_id, access) && canEditCommitteeTask(user, task, access);
 }
 
 /** โหมด "เจ้าของงานยืนยันว่าเสร็จ": ผู้ยืนยันต้องเป็นเจ้าของงานเอง หรือผู้ดูแลโครงการ */

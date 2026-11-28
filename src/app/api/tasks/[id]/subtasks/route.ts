@@ -5,7 +5,7 @@ import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
 import { forbiddenResponse } from "@/server/permissions/assert";
-import { canManageTaskStructure, cleanText, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
+import { canManageTask, cleanText, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
 
 /** เพิ่มงานย่อยให้ภารกิจ */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -14,11 +14,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { user } = auth;
 
   const { id } = await context.params;
-  const task = await prisma.task.findUnique({ where: { id }, select: { id: true, project_id: true, committee_id: true, deleted_at: true } });
+  const task = await prisma.task.findUnique({ where: { id }, select: { id: true, project_id: true, committee_id: true, owner_id: true, deleted_at: true } });
   if (!task || task.deleted_at) return NextResponse.json({ error: errors.taskNotFound }, { status: 404 });
   const access = await getCommitteeAccessContext(user, task.project_id);
-  if (!canManageTaskStructure(user, task.committee_id, access)) {
-    return forbiddenResponse("คุณไม่มีสิทธิ์เพิ่มงานย่อยของภารกิจนี้ (เฉพาะหัวหน้าคณะหรือผู้ดูแลโครงการ)");
+  if (!canManageTask(user, task, access)) {
+    return forbiddenResponse("คุณไม่มีสิทธิ์เพิ่มงานย่อยของภารกิจนี้ (หัวหน้าคณะเพิ่มได้เฉพาะในภารกิจของตนเอง)");
   }
 
   const body = await request.json().catch(() => null);

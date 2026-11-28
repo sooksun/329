@@ -5,8 +5,10 @@ const access = { committeeIds: ["c1"], isGlobalAdmin: false };
 const task = { committee_id: "c1", owner_id: "u9" };
 
 describe("canEditCommitteeTask", () => {
-  it("allows a committee lead (task:manage) on tasks in their committee", () => {
-    expect(canEditCommitteeTask({ id: "u1", roles: ["Committee Lead"] }, task, access)).toBe(true);
+  it("allows a committee lead (task:manage) only on the tasks they own", () => {
+    // behaviour change 2026-11-28: หัวหน้าคณะแก้ได้เฉพาะภารกิจของตนเอง
+    expect(canEditCommitteeTask({ id: "u9", roles: ["Committee Lead"] }, task, access)).toBe(true);
+    expect(canEditCommitteeTask({ id: "u1", roles: ["Committee Lead"] }, task, access)).toBe(false);
   });
 
   it("allows a task owner (task:update-own) only on the tasks they own", () => {

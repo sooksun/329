@@ -8,7 +8,7 @@ import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
 import { canUpdateSubtask, canVerifyTask, forbiddenResponse } from "@/server/permissions/assert";
-import { canManageTaskStructure, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
+import { canManageTask, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
 
 const taskStatuses = new Set<TaskStatus>(["NOT_STARTED", "IN_PROGRESS", "SUBMITTED", "REVISION_REQUIRED", "VERIFIED", "DONE", "DELAYED"]);
 
@@ -134,8 +134,8 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     return NextResponse.json({ error: errors.subtaskNotFound }, { status: 404 });
   }
   const access = await getCommitteeAccessContext(auth.user, subtask.task.project_id);
-  if (!canManageTaskStructure(auth.user, subtask.task.committee_id, access)) {
-    return forbiddenResponse("คุณไม่มีสิทธิ์ลบงานย่อยนี้ (เฉพาะหัวหน้าคณะหรือผู้ดูแลโครงการ)");
+  if (!canManageTask(auth.user, subtask.task, access)) {
+    return forbiddenResponse("คุณไม่มีสิทธิ์ลบงานย่อยนี้ (หัวหน้าคณะลบได้เฉพาะในภารกิจของตนเอง)");
   }
 
   await prisma.subtask.update({ where: { id }, data: { deleted_at: new Date(), updated_by: auth.user.id } });

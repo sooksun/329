@@ -62,8 +62,8 @@ export function canParticipateInCommitteeTask(
 /**
  * แก้ไขภารกิจได้เฉพาะ "ของตนเอง":
  * - ผู้ดูแลโครงการ (Super Admin/Director/Secretary) แก้ได้ทุกภารกิจ
- * - ผู้มี task:manage (หัวหน้าคณะ/ผู้บันทึกข้อมูล) แก้ได้ทุกภารกิจในคณะของตนเอง
- * - ผู้ใช้ทั่วไป (task:update-own) แก้ได้เฉพาะภารกิจที่ตนเองเป็นเจ้าของงาน — ไม่ใช่ทุกงานในคณะ
+ * - ผู้บันทึกข้อมูล (task:edit-committee) แก้ได้ทุกภารกิจในคณะของตนเอง
+ * - หัวหน้าคณะ (task:manage) และผู้ใช้ทั่วไป (task:update-own) แก้ได้เฉพาะภารกิจที่ตนเองเป็นเจ้าของงาน
  */
 export function canEditCommitteeTask(
   user: SessionUser,
@@ -72,8 +72,13 @@ export function canEditCommitteeTask(
 ) {
   if (access.isGlobalAdmin) return true;
   if (!access.committeeIds.includes(task.committee_id)) return false;
-  if (can(user.roles, permissions.taskManage)) return true;
-  return can(user.roles, permissions.taskUpdateOwn) && Boolean(task.owner_id) && task.owner_id === user.id;
+  if (can(user.roles, permissions.taskEditCommittee)) return true;
+  return canWorkOnTasks(user) && Boolean(task.owner_id) && task.owner_id === user.id;
+}
+
+/** มีบทบาทที่ทำงานกับภารกิจได้ (หัวหน้าคณะ หรือเจ้าหน้าที่) — ยังต้องเป็นเจ้าของงานนั้นด้วยจึงแก้ได้ */
+function canWorkOnTasks(user: SessionUser) {
+  return can(user.roles, permissions.taskManage) || can(user.roles, permissions.taskUpdateOwn);
 }
 
 /** แก้ไขงานย่อยได้เมื่อแก้ภารกิจแม่ได้ หรือเป็นผู้รับผิดชอบงานย่อยนั้นเอง (ในคณะของตนเอง) */
@@ -85,7 +90,7 @@ export function canEditCommitteeSubtask(
 ) {
   if (canEditCommitteeTask(user, task, access)) return true;
   if (!access.committeeIds.includes(task.committee_id)) return false;
-  return can(user.roles, permissions.taskUpdateOwn) && Boolean(subtask.owner_id) && subtask.owner_id === user.id;
+  return canWorkOnTasks(user) && Boolean(subtask.owner_id) && subtask.owner_id === user.id;
 }
 
 export function filterTasksByCommitteeAccess<T extends { committee_id: string }>(

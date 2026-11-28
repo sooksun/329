@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { filterCommitteesByAccess, filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { getSessionUser } from "@/server/auth/session";
 import { getActiveProjectContext } from "@/server/project/active-project";
-import { canManageTaskStructure } from "@/server/tasks/manage";
+import { canManageTask, canManageTaskStructure } from "@/server/tasks/manage";
 
 export const metadata: Metadata = { title: "รายการภารกิจ" };
 export const dynamic = "force-dynamic";
@@ -73,6 +73,7 @@ export default async function TaskManagePage() {
     committee_name: task.committee.name,
     owner_id: task.owner?.id ?? "",
     owner_name: task.owner?.name ?? "",
+    can_manage: canManageTask(user, { committee_id: task.committee_id, owner_id: task.owner?.id ?? null }, access),
     subtasks: task.subtasks
   }));
   const committees: ManagedCommittee[] = filterCommitteesByAccess(allCommittees, access).map((committee) => ({

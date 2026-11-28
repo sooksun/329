@@ -52,6 +52,19 @@ describe("who may confirm and who may edit task structure", () => {
     expect(canManageTaskStructure({ id: "a", roles: ["Super Admin"] }, "c9", access(true, []))).toBe(true);
   });
 
+  it("a committee lead edits or deletes only the tasks they own; adding tasks stays per committee", async () => {
+    const { canManageTask, canManageTaskStructure } = await import("../src/server/tasks/manage");
+    const lead = { id: "l", roles: ["Committee Lead"] };
+    expect(canManageTask(lead, { committee_id: "c1", owner_id: "l" }, access())).toBe(true);
+    expect(canManageTask(lead, { committee_id: "c1", owner_id: "someone" }, access())).toBe(false);
+    expect(canManageTask(lead, { committee_id: "c1", owner_id: null }, access())).toBe(false);
+    expect(canManageTaskStructure(lead, "c1", access())).toBe(true);
+    // เจ้าของงานที่ไม่ใช่หัวหน้าคณะ แก้โครงสร้างไม่ได้แม้เป็นงานของตนเอง
+    expect(canManageTask({ id: "o", roles: ["Task Owner"] }, { committee_id: "c1", owner_id: "o" }, access())).toBe(false);
+    expect(canManageTask({ id: "r", roles: ["Data Recorder"] }, { committee_id: "c1", owner_id: "someone" }, access())).toBe(true);
+    expect(canManageTask({ id: "a", roles: ["Super Admin"] }, { committee_id: "c9", owner_id: null }, access(true, []))).toBe(true);
+  });
+
   it("parses date-only input in Bangkok time and rejects junk", async () => {
     const { parseDateInput, isPriority } = await import("../src/server/tasks/manage");
     expect(parseDateInput("2027-03-10")?.toISOString()).toBe("2027-03-10T02:00:00.000Z");

@@ -26,7 +26,7 @@ export const errors = {
 
   evidenceStatusInvalid: "สถานะหลักฐานไม่ถูกต้อง",
   evidenceNotFound: "ไม่พบหลักฐาน",
-  evidenceUploadCommitteeOnly: "คุณอัปโหลดหลักฐานได้เฉพาะภารกิจในคณะกรรมการของตนเอง",
+  evidenceUploadCommitteeOnly: "คุณอัปโหลดหลักฐานได้เฉพาะภารกิจของตนเอง หรืองานย่อยที่ตนเองรับผิดชอบ",
   evidenceReviewCommitteeOnly: "คุณตรวจหลักฐานได้เฉพาะในคณะกรรมการของตนเอง",
 
   noActiveProject: "ไม่พบโปรเจกต์ที่ใช้งาน",

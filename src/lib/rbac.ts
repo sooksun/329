@@ -2,6 +2,8 @@ export const permissions = {
   dashboardView: "dashboard:view",
   taskManage: "task:manage",
   taskUpdateOwn: "task:update-own",
+  /** แก้ภารกิจของคนอื่นในคณะตนเองได้ (ผู้บันทึกข้อมูลลงระบบแทนเจ้าของงาน) — หัวหน้าคณะไม่มีสิทธิ์นี้ */
+  taskEditCommittee: "task:edit-committee",
   evidenceReview: "evidence:review",
   budgetManage: "budget:manage",
   meetingManage: "meeting:manage",
@@ -36,7 +38,13 @@ export const rolePermissions: Record<string, string[]> = {
     permissions.auditView
   ],
   "Committee Lead": [permissions.dashboardView, permissions.taskManage],
-  "Data Recorder": [permissions.dashboardView, permissions.taskManage, permissions.taskUpdateOwn, permissions.evidenceReview],
+  "Data Recorder": [
+    permissions.dashboardView,
+    permissions.taskManage,
+    permissions.taskUpdateOwn,
+    permissions.taskEditCommittee,
+    permissions.evidenceReview
+  ],
   "Task Owner": [permissions.dashboardView, permissions.taskUpdateOwn],
   "Finance Officer": [permissions.dashboardView, permissions.budgetManage],
   "Evidence Reviewer": [permissions.dashboardView, permissions.evidenceReview],
