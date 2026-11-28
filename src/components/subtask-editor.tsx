@@ -196,7 +196,12 @@ function SubtaskCard({
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="text-sm font-bold">
               สถานะ
-              <select name="status" className="mt-1 h-10 w-full rounded-md border px-3" defaultValue={subtask.status}>
+              <select
+                name="status"
+                className="mt-1 h-10 w-full rounded-md border px-3"
+                // เปิดฟอร์มบันทึกงานของงานที่ "ยังไม่เริ่ม" = เริ่มทำแล้ว → ตั้งต้นที่ "กำลังดำเนินการ" (เปลี่ยนกลับได้)
+                defaultValue={subtask.status === "NOT_STARTED" ? "IN_PROGRESS" : subtask.status}
+              >
                 {statusOptions(subtask.status).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -236,7 +241,8 @@ function SubtaskCard({
         </form>
       ) : null}
 
-      {canEdit && subtask.needs_evidence ? (
+      {/* ขณะเปิดฟอร์ม ให้ส่วนอัปโหลดแสดง/ซ่อนตามตัวเลือกที่กำลังเลือกทันที ไม่ต้องรอกดบันทึก */}
+      {canEdit && (editing ? needsEvidence : subtask.needs_evidence) ? (
         <form
           className="mt-4 grid gap-3 rounded-md border border-[#e7e2d7] p-3"
           onSubmit={(event) => {
