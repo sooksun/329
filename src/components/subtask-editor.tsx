@@ -123,7 +123,7 @@ function SubtaskCard({
                 setEditing((value) => !value);
               }}
             >
-              <Pencil size={14} /> {editing ? "ปิด" : "แก้ไข"}
+              <Pencil size={14} /> {editing ? "ปิด" : "บันทึกงาน"}
             </Button>
           ) : null}
         </div>
