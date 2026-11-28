@@ -60,13 +60,30 @@ export function validateTaskInput(input: {
   return true;
 }
 
+/** วิธีปิดงาน — ตรงกับ enum CompletionMode ใน Prisma */
+export type TaskCompletionMode = "EVIDENCE" | "OWNER_CONFIRM";
+
+export const completionModeLabels: Record<TaskCompletionMode, string> = {
+  EVIDENCE: "ต้องมีหลักฐานและผ่านการตรวจ",
+  OWNER_CONFIRM: "เจ้าของงานยืนยันว่าเสร็จ (ไม่ต้องแนบหลักฐาน)"
+};
+
+export function isCompletionMode(value: unknown): value is TaskCompletionMode {
+  return value === "EVIDENCE" || value === "OWNER_CONFIRM";
+}
+
 export type TaskDoneInput = {
   hasApprovedEvidence: boolean;
   hasReviewer: boolean;
   verified_progress: number;
+  /** ไม่ระบุ = EVIDENCE (เกณฑ์เดิม) */
+  completion_mode?: TaskCompletionMode;
+  /** ผู้ที่กำลังปิดงานคือเจ้าของงาน (หรือผู้ดูแลโครงการ) — ใช้เฉพาะโหมด OWNER_CONFIRM */
+  confirmedByOwner?: boolean;
 };
 
 export function canMarkDone(input: TaskDoneInput) {
+  if (input.completion_mode === "OWNER_CONFIRM") return Boolean(input.confirmedByOwner);
   return (
     input.hasApprovedEvidence && input.hasReviewer && clampProgress(input.verified_progress) === 100
   );
@@ -74,6 +91,9 @@ export function canMarkDone(input: TaskDoneInput) {
 
 /** รายการเงื่อนไขที่ยังไม่ครบก่อนปิดงาน DONE (ภารกิจหลัก) */
 export function taskDoneBlockers(input: TaskDoneInput): string[] {
+  if (input.completion_mode === "OWNER_CONFIRM") {
+    return input.confirmedByOwner ? [] : ["งานนี้ปิดได้โดยเจ้าของงานเป็นผู้ยืนยันว่าเสร็จ"];
+  }
   const blockers: string[] = [];
   if (!input.hasApprovedEvidence) blockers.push("ต้องมีหลักฐานที่อนุมัติแล้วอย่างน้อย 1 รายการ");
   if (!input.hasReviewer) blockers.push("ต้องระบุผู้ตรวจสอบ (reviewer) ของภารกิจ");

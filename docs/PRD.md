@@ -60,6 +60,8 @@
 | 4.11 | กำหนดการ / Gantt | `/timeline` | `Task` | ✅ อ่าน |
 | 4.12 | ความคิดเห็นงาน | `/tasks/detail`, `/api/tasks/[id]/comments` | `Comment` | ✅ |
 | 4.13 | ความสัมพันธ์งาน (dependency) | `/tasks/detail`, `/api/tasks/[id]/dependencies` | `TaskDependency` | ✅ |
+| 4.14 | รายการภารกิจ — เพิ่ม/แก้ไข/ลบภารกิจและงานย่อย | `/tasks/manage`, `/api/tasks`, `/api/tasks/[id]`, `/api/tasks/[id]/subtasks`, `/api/subtasks/[id]` | `Task`, `Subtask` | ✅ |
+| 4.15 | วิธีปิดงานรายภารกิจ: ต้องมีหลักฐาน หรือ เจ้าของงานยืนยันว่าเสร็จ | `/tasks/manage`, `/api/tasks/[id]` | `Task.completion_mode` | ✅ |
 
 ---
 
@@ -109,7 +111,9 @@
 
 | กฎ | สถานะ |
 |-----|--------|
-| ปิดงาน `DONE` ต้องมีหลักฐานอนุมัติ + reviewer + verified 100% | ✅ |
+| ปิดงาน `DONE` ต้องมีหลักฐานอนุมัติ + reviewer + verified 100% (วิธีปิดงาน `EVIDENCE` — ค่าเริ่มต้น) | ✅ |
+| ภารกิจที่ตั้งวิธีปิดงาน `OWNER_CONFIRM`: เจ้าของงาน (หรือ director/secretary/admin) ยืนยันว่าเสร็จได้โดยไม่ต้องมีหลักฐาน — ความคืบหน้าและงานย่อยที่ค้างถูกตั้งเป็น 100% | ✅ |
+| เพิ่ม/ลบภารกิจ-งานย่อย และแก้รายละเอียด/เกณฑ์/วิธีปิดงาน/กำหนดเวลา/เจ้าของงาน: `task:manage` ที่เป็นสมาชิกคณะนั้น หรือ director/secretary/admin | ✅ |
 | Progress 0–100 | ✅ |
 | แก้งาน/อัปโหลดหลักฐาน จำกัดตามคณะ (ยกเว้น director/secretary/admin) | ✅ |
 | ตรวจหลักฐาน จำกัดตามคณะ (ยกเว้น global admin) | ✅ |
@@ -122,7 +126,9 @@
 
 | API | Permission / Scope |
 |-----|-------------------|
-| `PATCH /api/tasks/[id]` | committee + task update |
+| `PATCH /api/tasks/[id]` | committee + task update · ฟิลด์โครงสร้าง (รายละเอียด เกณฑ์ วิธีปิดงาน ฯลฯ) ต้องมี task:manage ในคณะ |
+| `POST /api/tasks`, `DELETE /api/tasks/[id]` | task:manage ในคณะ / director / secretary / admin (ลบแบบ soft delete) |
+| `POST /api/tasks/[id]/subtasks`, `DELETE /api/subtasks/[id]` | เช่นเดียวกับเพิ่ม/ลบภารกิจ |
 | `GET/POST /api/tasks/[id]/comments` | ดู/โพสต์ comment ในคณะ |
 | `DELETE .../comments/[commentId]` | ผู้เขียนหรือ admin |
 | `GET/POST /api/tasks/[id]/dependencies` | เพิ่มงานที่ต้องทำก่อน (กันวน) |

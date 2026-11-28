@@ -4,16 +4,23 @@ export function TaskDoneChecklist({ input }: { input: TaskDoneInput }) {
   const ready = canMarkDone(input);
   const blockers = taskDoneBlockers(input);
 
-  const items = [
-    { ok: input.hasApprovedEvidence, label: "มีหลักฐานอนุมัติแล้วอย่างน้อย 1 รายการ" },
-    { ok: input.hasReviewer, label: "มีผู้ตรวจสอบ (reviewer)" },
-    { ok: input.verified_progress === 100, label: "ความคืบหน้าที่ตรวจแล้ว = 100%" }
-  ];
+  const ownerConfirm = input.completion_mode === "OWNER_CONFIRM";
+  const items = ownerConfirm
+    ? [{ ok: Boolean(input.confirmedByOwner), label: "เจ้าของงานยืนยันว่าเสร็จ (ไม่ต้องแนบเอกสารหรือรูปภาพ)" }]
+    : [
+        { ok: input.hasApprovedEvidence, label: "มีหลักฐานอนุมัติแล้วอย่างน้อย 1 รายการ" },
+        { ok: input.hasReviewer, label: "มีผู้ตรวจสอบ (reviewer)" },
+        { ok: input.verified_progress === 100, label: "ความคืบหน้าที่ตรวจแล้ว = 100%" }
+      ];
 
   return (
     <div className="rounded-md border border-[#e7e2d7] bg-[#fbfaf5] p-3 sm:p-4">
       <h3 className="text-sm font-black text-[#101827]">เงื่อนไขปิดงาน (สถานะ DONE)</h3>
-      <p className="mt-1 text-xs text-[#667085]">ภารกิจหลักเท่านั้น — ครบทั้ง 3 ข้อจึงปิดงานได้</p>
+      <p className="mt-1 text-xs text-[#667085]">
+        {ownerConfirm
+          ? "งานนี้ตั้งเกณฑ์ไว้ให้เจ้าของงานยืนยันเองได้ — กด “เสร็จสิ้น” เพื่อปิดงาน"
+          : "ภารกิจหลักเท่านั้น — ครบทั้ง 3 ข้อจึงปิดงานได้"}
+      </p>
       <ul className="mt-3 space-y-2">
         {items.map((item) => (
           <li key={item.label} className="flex items-start gap-2 text-sm">

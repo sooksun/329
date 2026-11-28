@@ -7,6 +7,7 @@ import {
   GanttChartSquare,
   Home,
   ListChecks,
+  SquarePen,
   LogOut,
   Menu,
   Monitor,
@@ -87,6 +88,7 @@ const navSections: Array<{ section: string; items: NavItem[] }> = [
     section: "การปฏิบัติงาน",
     items: [
       { href: "/tasks", label: "บอร์ดภารกิจ", icon: ClipboardList, countKey: "totalTasks" },
+      { href: "/tasks/manage", label: "รายการภารกิจ", icon: SquarePen },
       { href: "/tasks/export", label: "ส่งออกภารกิจ", icon: Download },
       { href: "/tasks/detail", label: "รายละเอียดงาน", icon: ListChecks },
       { href: "/evidence", label: "คลังหลักฐาน", icon: FileImage, countKey: "evidencePending" },

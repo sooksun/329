@@ -7,6 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+/// วิธีปิดงาน: EVIDENCE = ต้องมีหลักฐานอนุมัติ + ผู้ตรวจ + ตรวจแล้ว 100%, OWNER_CONFIRM = เจ้าของงานยืนยันว่าเสร็จ (ไม่ต้องแนบหลักฐาน)
+enum CompletionMode {
+  EVIDENCE
+  OWNER_CONFIRM
+}
+
 enum TaskStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -239,6 +245,7 @@ model Task {
   title             String
   description       String?             @db.Text
   success_criteria  String              @db.Text
+  completion_mode   CompletionMode      @default(EVIDENCE)
   status            TaskStatus          @default(NOT_STARTED)
   priority          Priority            @default(MEDIUM)
   weight            Float               @default(1)

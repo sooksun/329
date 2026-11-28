@@ -3,26 +3,14 @@ import type { TaskStatus } from "@prisma/client";
 import { can, permissions } from "@/lib/rbac";
 import { errors } from "@/lib/messages";
 import { prisma } from "@/lib/prisma";
-import { validateSubtaskInput, weightedProgress } from "@/lib/rules";
+import { validateSubtaskInput } from "@/lib/rules";
 import { invalidateProjectCache } from "@/server/cache/invalidate";
 import { getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { requireApiSession } from "@/server/auth/session";
 import { canUpdateTask, canVerifyTask, forbiddenResponse } from "@/server/permissions/assert";
+import { canManageTaskStructure, rollupTaskProgressFromSubtasks } from "@/server/tasks/manage";
 
 const taskStatuses = new Set<TaskStatus>(["NOT_STARTED", "IN_PROGRESS", "SUBMITTED", "REVISION_REQUIRED", "VERIFIED", "DONE", "DELAYED"]);
-
-async function rollupTaskProgressFromSubtasks(taskId: string, userId: string) {
-  const subtasks = await prisma.subtask.findMany({ where: { task_id: taskId, deleted_at: null } });
-  if (!subtasks.length) return;
-
-  const reported = weightedProgress(subtasks.map((s) => ({ weight: s.weight, verified_progress: s.reported_progress })));
-  const verified = weightedProgress(subtasks.map((s) => ({ weight: s.weight, verified_progress: s.verified_progress })));
-
-  await prisma.task.update({
-    where: { id: taskId },
-    data: { reported_progress: reported, verified_progress: verified, updated_by: userId }
-  });
-}
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireApiSession();
@@ -127,4 +115,35 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   await invalidateProjectCache(subtask.task.project_id);
   return NextResponse.json(updated);
+}
+
+/** ลบงานย่อย (soft delete) แล้วคำนวณ % ของภารกิจใหม่ */
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireApiSession();
+  if ("error" in auth) return auth.error;
+
+  const { id } = await context.params;
+  const subtask = await prisma.subtask.findFirst({ where: { id, deleted_at: null }, include: { task: true } });
+  if (!subtask || subtask.task.deleted_at) {
+    return NextResponse.json({ error: errors.subtaskNotFound }, { status: 404 });
+  }
+  const access = await getCommitteeAccessContext(auth.user, subtask.task.project_id);
+  if (!canManageTaskStructure(auth.user, subtask.task.committee_id, access)) {
+    return forbiddenResponse("คุณไม่มีสิทธิ์ลบงานย่อยนี้ (เฉพาะหัวหน้าคณะหรือผู้ดูแลโครงการ)");
+  }
+
+  await prisma.subtask.update({ where: { id }, data: { deleted_at: new Date(), updated_by: auth.user.id } });
+  await rollupTaskProgressFromSubtasks(subtask.task_id, auth.user.id);
+  await prisma.auditLog.create({
+    data: {
+      project_id: subtask.task.project_id,
+      user_id: auth.user.id,
+      action: "Delete subtask",
+      entity_type: "Subtask",
+      entity_id: id,
+      old_value: JSON.stringify({ title: subtask.title, task_id: subtask.task_id })
+    }
+  });
+  await invalidateProjectCache(subtask.task.project_id);
+  return NextResponse.json({ ok: true });
 }

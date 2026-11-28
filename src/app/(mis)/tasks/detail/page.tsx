@@ -83,7 +83,10 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
   const doneInput = {
     hasApprovedEvidence: task.evidence.some((evidence) => evidence.status === "APPROVED"),
     hasReviewer: Boolean(task.reviewer_id),
-    verified_progress: task.verified_progress
+    verified_progress: task.verified_progress,
+    completion_mode: task.completion_mode,
+    // โหมด "เจ้าของงานยืนยัน": ปิดงานได้เมื่อผู้ที่เปิดหน้านี้คือเจ้าของงานหรือผู้ดูแลโครงการ
+    confirmedByOwner: Boolean(user && (access?.isGlobalAdmin || (task.owner_id && task.owner_id === user.id)))
   };
   const doneAllowed = canMarkDone(doneInput);
 
