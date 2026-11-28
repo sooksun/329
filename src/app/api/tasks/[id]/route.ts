@@ -103,7 +103,7 @@ export async function PATCH(request: Request) {
   if (nextStatus === "DONE") {
     const confirmedByOwner = canConfirmDoneAsOwner(user, { owner_id: ownerId }, access);
     const allowed = canMarkDone({
-      hasApprovedEvidence: task.evidence.some((e) => e.status === "APPROVED"),
+      hasEvidence: task.evidence.some((e) => !e.deleted_at && e.status !== "REJECTED"),
       hasReviewer: Boolean(task.reviewer_id),
       verified_progress: verifiedProgress,
       completion_mode: completionMode,

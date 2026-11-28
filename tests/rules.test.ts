@@ -48,13 +48,13 @@ describe("329 MIS business rules", () => {
   });
 
   it("enforces done workflow", () => {
-    const ready = { hasApprovedEvidence: true, hasReviewer: true, verified_progress: 100 };
+    const ready = { hasEvidence: true, hasReviewer: true, verified_progress: 100 };
     expect(canMarkDone(ready)).toBe(true);
     expect(taskDoneBlockers(ready)).toEqual([]);
-    expect(canMarkDone({ hasApprovedEvidence: false, hasReviewer: true, verified_progress: 100 })).toBe(false);
-    expect(canMarkDone({ hasApprovedEvidence: true, hasReviewer: false, verified_progress: 100 })).toBe(false);
-    expect(canMarkDone({ hasApprovedEvidence: true, hasReviewer: true, verified_progress: 99 })).toBe(false);
-    expect(taskDoneBlockers({ hasApprovedEvidence: false, hasReviewer: false, verified_progress: 50 }).length).toBe(3);
+    expect(canMarkDone({ hasEvidence: false, hasReviewer: true, verified_progress: 100 })).toBe(false);
+    expect(canMarkDone({ hasEvidence: true, hasReviewer: false, verified_progress: 100 })).toBe(false);
+    expect(canMarkDone({ hasEvidence: true, hasReviewer: true, verified_progress: 99 })).toBe(false);
+    expect(taskDoneBlockers({ hasEvidence: false, hasReviewer: false, verified_progress: 50 }).length).toBe(3);
   });
 
   it("detects budget overruns and invalid budget", () => {

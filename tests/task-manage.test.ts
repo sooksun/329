@@ -6,12 +6,12 @@ vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 const access = (isGlobalAdmin = false, committeeIds = ["c1"]) => ({ committeeIds, isGlobalAdmin });
 
 describe("completion mode: closing a task", () => {
-  const noEvidence = { hasApprovedEvidence: false, hasReviewer: false, verified_progress: 0 };
+  const noEvidence = { hasEvidence: false, hasReviewer: false, verified_progress: 0 };
 
   it("keeps the evidence gate by default", () => {
     expect(canMarkDone(noEvidence)).toBe(false);
     expect(canMarkDone({ ...noEvidence, completion_mode: "EVIDENCE", confirmedByOwner: true })).toBe(false);
-    expect(canMarkDone({ hasApprovedEvidence: true, hasReviewer: true, verified_progress: 100 })).toBe(true);
+    expect(canMarkDone({ hasEvidence: true, hasReviewer: true, verified_progress: 100 })).toBe(true);
     expect(taskDoneBlockers(noEvidence)).toHaveLength(3);
   });
 

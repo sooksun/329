@@ -73,7 +73,8 @@ export function isCompletionMode(value: unknown): value is TaskCompletionMode {
 }
 
 export type TaskDoneInput = {
-  hasApprovedEvidence: boolean;
+  /** มีหลักฐานแนบอย่างน้อย 1 รายการที่ไม่ถูกตีกลับ — ไม่ต้องรอผู้ตรวจอนุมัติหลักฐานก่อน */
+  hasEvidence: boolean;
   hasReviewer: boolean;
   verified_progress: number;
   /** ไม่ระบุ = EVIDENCE (เกณฑ์เดิม) */
@@ -85,7 +86,7 @@ export type TaskDoneInput = {
 export function canMarkDone(input: TaskDoneInput) {
   if (input.completion_mode === "OWNER_CONFIRM") return Boolean(input.confirmedByOwner);
   return (
-    input.hasApprovedEvidence && input.hasReviewer && clampProgress(input.verified_progress) === 100
+    input.hasEvidence && input.hasReviewer && clampProgress(input.verified_progress) === 100
   );
 }
 
@@ -95,7 +96,7 @@ export function taskDoneBlockers(input: TaskDoneInput): string[] {
     return input.confirmedByOwner ? [] : ["งานนี้ปิดได้โดยเจ้าของงานเป็นผู้ยืนยันว่าเสร็จ"];
   }
   const blockers: string[] = [];
-  if (!input.hasApprovedEvidence) blockers.push("ต้องมีหลักฐานที่อนุมัติแล้วอย่างน้อย 1 รายการ");
+  if (!input.hasEvidence) blockers.push("ต้องมีหลักฐานแนบอย่างน้อย 1 รายการ (ที่ไม่ถูกตีกลับ)");
   if (!input.hasReviewer) blockers.push("ต้องระบุผู้ตรวจสอบ (reviewer) ของภารกิจ");
   if (clampProgress(input.verified_progress) !== 100) {
     blockers.push("ความคืบหน้าที่ตรวจแล้วต้องครบ 100%");

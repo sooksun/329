@@ -8,7 +8,7 @@ export function TaskDoneChecklist({ input }: { input: TaskDoneInput }) {
   const items = ownerConfirm
     ? [{ ok: Boolean(input.confirmedByOwner), label: "เจ้าของงานยืนยันว่าเสร็จ (ไม่ต้องแนบเอกสารหรือรูปภาพ)" }]
     : [
-        { ok: input.hasApprovedEvidence, label: "มีหลักฐานอนุมัติแล้วอย่างน้อย 1 รายการ" },
+        { ok: input.hasEvidence, label: "มีหลักฐานแนบอย่างน้อย 1 รายการ" },
         { ok: input.hasReviewer, label: "มีผู้ตรวจสอบ (reviewer)" },
         { ok: input.verified_progress === 100, label: "ความคืบหน้าที่ตรวจแล้ว = 100%" }
       ];

@@ -82,7 +82,7 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
     status: t.status
   }));
   const doneInput = {
-    hasApprovedEvidence: task.evidence.some((evidence) => evidence.status === "APPROVED"),
+    hasEvidence: task.evidence.some((evidence) => evidence.status !== "REJECTED"),
     hasReviewer: Boolean(task.reviewer_id),
     verified_progress: task.verified_progress,
     completion_mode: task.completion_mode,
