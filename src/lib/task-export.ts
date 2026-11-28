@@ -4,6 +4,7 @@ export type TaskExportRow = {
   task_title: string;
   task_description: string;
   task_success_criteria: string;
+  task_due_date: string;
   subtask_title: string;
   subtask_description: string;
   subtask_success_criteria: string;
@@ -15,6 +16,7 @@ export const TASK_EXPORT_HEADERS: Array<{ key: keyof TaskExportRow; label: strin
   { key: "task_title", label: "ชื่อภารกิจ" },
   { key: "task_description", label: "รายละเอียดภารกิจ" },
   { key: "task_success_criteria", label: "เกณฑ์ความสำเร็จภารกิจ" },
+  { key: "task_due_date", label: "วันที่ต้องเสร็จ (ช้าที่สุด)" },
   { key: "subtask_title", label: "ชื่องานย่อย" },
   { key: "subtask_description", label: "รายละเอียดงานย่อย" },
   { key: "subtask_success_criteria", label: "เกณฑ์ความสำเร็จงานย่อย" }
@@ -25,6 +27,8 @@ type ExportTaskInput = {
   title: string;
   description: string | null;
   success_criteria: string;
+  /** วันที่ต้องเสร็จช้าที่สุด (Task.due_date) ที่จัดรูปแบบแล้ว */
+  due_label: string;
   committee: { name: string };
   subtasks: Array<{
     title: string;
@@ -45,7 +49,8 @@ export function buildTaskExportRows(tasks: ExportTaskInput[]): TaskExportRow[] {
       committee_name: task.committee.name,
       task_title: task.title,
       task_description: task.description ?? "",
-      task_success_criteria: task.success_criteria
+      task_success_criteria: task.success_criteria,
+      task_due_date: task.due_label
     };
 
     if (!task.subtasks.length) {

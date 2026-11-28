@@ -5,6 +5,7 @@ import { getSessionUser } from "@/server/auth/session";
 import { getActiveProjectContext } from "@/server/project/active-project";
 import { listTasks } from "@/server/project/queries/tasks";
 import { buildTaskExportRows } from "@/lib/task-export";
+import { formatThaiDateShort } from "@/lib/format-date";
 import { prisma } from "@/lib/prisma";
 import { getSummaryMetrics } from "@/server/project/queries/summary-metrics";
 
@@ -30,6 +31,7 @@ export async function getTaskExportPageData(committeeId?: string) {
       title: task.title,
       description: task.description,
       success_criteria: task.success_criteria,
+      due_label: formatThaiDateShort(task.due_date),
       committee: { name: task.committee.name },
       subtasks: task.subtasks.map((subtask) => ({
         title: subtask.title,

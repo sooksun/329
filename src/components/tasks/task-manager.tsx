@@ -282,13 +282,14 @@ export function TaskManager({
       </p>
 
       <div className="overflow-x-auto rounded-md border border-[#e7e2d7] bg-white">
-        <table className="w-full min-w-[980px] text-left text-sm">
+        <table className="w-full min-w-[1080px] text-left text-sm">
           <thead className="bg-[#fbfaf5] text-xs font-black text-[#667085]">
             <tr>
               <th className="px-3 py-2">รหัส</th>
               <th className="px-3 py-2">คณะกรรมการ</th>
               <th className="px-3 py-2">ภารกิจ</th>
               <th className="px-3 py-2">เกณฑ์ความสำเร็จ</th>
+              <th className="whitespace-nowrap px-3 py-2">ต้องเสร็จภายใน</th>
               <th className="px-3 py-2">งานย่อย</th>
               <th className="px-3 py-2">จัดการ</th>
             </tr>
@@ -296,13 +297,15 @@ export function TaskManager({
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-[#667085]">
+                <td colSpan={7} className="px-3 py-6 text-center text-[#667085]">
                   ไม่พบภารกิจ
                 </td>
               </tr>
             ) : null}
             {visible.map((task) => {
               const editable = manageable.has(task.committee_id);
+              // เทียบสตริง YYYY-MM-DD ได้ตรงๆ — งานที่ปิดแล้วไม่นับว่าเลยกำหนด
+              const overdue = task.status !== "DONE" && task.due_date < today;
               return (
                 <tr key={task.id} className="border-t border-[#eee9dc] align-top">
                   <td className="whitespace-nowrap px-3 py-3 font-bold">
@@ -315,15 +318,17 @@ export function TaskManager({
                   <td className="max-w-[260px] px-3 py-3">
                     <div className="font-bold text-[#101827]">{task.title}</div>
                     {task.description ? <div className="mt-1 text-xs leading-relaxed text-[#667085]">{task.description}</div> : null}
-                    <div className="mt-1 text-xs text-[#475467]">
-                      กำหนดส่ง {task.due_label} · {task.owner_name || "ยังไม่มีเจ้าของงาน"}
-                    </div>
+                    <div className="mt-1 text-xs text-[#475467]">{task.owner_name || "ยังไม่มีเจ้าของงาน"}</div>
                   </td>
                   <td className="max-w-[240px] px-3 py-3">
                     <Badge tone={task.completion_mode === "OWNER_CONFIRM" ? "gold" : "blue"}>
                       {task.completion_mode === "OWNER_CONFIRM" ? "เจ้าของงานยืนยัน" : "ต้องมีหลักฐาน"}
                     </Badge>
                     <div className="mt-1 text-xs leading-relaxed text-[#475467]">{task.success_criteria}</div>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <div className={overdue ? "font-bold text-[#b42318]" : "font-bold text-[#101827]"}>{task.due_label}</div>
+                    {overdue ? <div className="mt-1 text-xs text-[#b42318]">เลยกำหนดแล้ว</div> : null}
                   </td>
                   <td className="min-w-[260px] px-3 py-3">
                     <ul className="space-y-1">
@@ -522,7 +527,7 @@ export function TaskManager({
                 <input type="date" className={inputClass} value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} required />
               </label>
               <label className="text-sm font-bold">
-                กำหนดส่ง
+                วันที่ต้องเสร็จ (ช้าที่สุด)
                 <input type="date" className={inputClass} value={form.due_date} min={form.start_date} onChange={(event) => setForm({ ...form, due_date: event.target.value })} required />
               </label>
 
