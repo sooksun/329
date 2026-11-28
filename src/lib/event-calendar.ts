@@ -5,15 +5,17 @@ export const EVENT_329 = {
   /** รอบจัดงาน พ.ศ. 2570 */
   editionBe: 2570,
   editionCe: 2027,
-  /** เปิดงาน 29 มีนาคม 08:00 */
-  start: new Date("2027-03-29T08:00:00+07:00"),
-  /** ปิดงาน 5 เมษายน 18:00 */
-  end: new Date("2027-04-05T18:00:00+07:00"),
+  /** เริ่มการแข่งขัน 27 มีนาคม 08:00 (7 วัน 6 คืน ตามเอกสารโครงการครั้งที่ 31) */
+  start: new Date("2027-03-27T08:00:00+07:00"),
+  /** พิธีเปิด 29 มีนาคม 09:00 — วันที่เป็นที่มาของชื่อ 329 */
+  openingCeremony: new Date("2027-03-29T09:00:00+07:00"),
+  /** พิธีปิด/สิ้นสุดงาน 2 เมษายน 18:00 */
+  end: new Date("2027-04-02T18:00:00+07:00"),
   /** เริ่มวางแผน/เตรียมงาน ~10 เดือนก่อนวันงาน */
   planningStart: new Date("2026-06-01T09:00:00+07:00"),
   meaningShort: "329 = เดือน 3 (มีนาคม) · วันที่ 29",
   meaningLong:
-    "ชื่องาน 329 หมายถึงจัดขึ้นทุกปีในวันที่ 29 มีนาคม (3 = มีนาคม, 29 = วันที่ 29) รอบนี้จัดต่อเนื่อง 29 มี.ค. – 5 เม.ย. 2570"
+    "ชื่องาน 329 หมายถึงจัดขึ้นทุกปีในวันที่ 29 มีนาคม (3 = มีนาคม, 29 = วันที่ 29) รอบนี้จัดต่อเนื่อง 27 มี.ค. – 2 เม.ย. 2570 (พิธีเปิด 29 มี.ค.)"
 } as const;
 
 export type TaskPriorityBand = "P0" | "P1" | "P2" | "P3";
@@ -91,7 +93,7 @@ function postEventSchedule(index: number) {
 }
 
 function eventWeekSchedule(index: number) {
-  const dayOffset = Math.min(7, index % 8);
+  const dayOffset = index % 7; // งาน 7 วัน: 27 มี.ค. – 2 เม.ย.
   const start = atHour(addDays(EVENT_329.start, dayOffset), 8);
   const due = atHour(addDays(EVENT_329.start, dayOffset), 18);
   return { start, due };
@@ -126,7 +128,7 @@ function preEventSchedule(priority: TaskPriorityBand, index: number) {
 /** ช่วงเวลาของภารกิจเทียบกับวันงาน */
 export type TaskPhase = "pre" | "event" | "post";
 
-/** กำหนด start/due ของภารกิจตามช่วงเวลาและความสำคัญ — สอดคล้องรอบ 29 มี.ค. – 5 เม.ย. 2570 */
+/** กำหนด start/due ของภารกิจตามช่วงเวลาและความสำคัญ — สอดคล้องรอบ 27 มี.ค. – 2 เม.ย. 2570 */
 export function scheduleTaskWindow(priority: TaskPriorityBand, index: number, phase: TaskPhase = "pre") {
   if (phase === "post") return postEventSchedule(index);
   if (phase === "event") return eventWeekSchedule(index);

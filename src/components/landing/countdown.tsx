@@ -5,7 +5,7 @@ import { EVENT_329 } from "@/lib/event-calendar";
 
 type Parts = { days: number; hours: number; minutes: number; seconds: number };
 
-const TARGET = EVENT_329.start.getTime();
+const TARGET = EVENT_329.openingCeremony.getTime();
 
 function diff(): Parts {
   const ms = Math.max(0, TARGET - Date.now());

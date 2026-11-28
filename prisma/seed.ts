@@ -519,9 +519,9 @@ async function main() {
       organization_id: organization.id,
       slug: "edition-2570",
       name: "กีฬา 329 ชาวจีนยูนาน",
-      edition: "รอบจัดงาน 29 มี.ค. – 5 เม.ย. 2570",
+      edition: "รอบจัดงาน 27 มี.ค. – 2 เม.ย. 2570",
       description:
-        "ระบบ MIS สำหรับเตรียมและบริหารงานแข่งขันกีฬา 329 ชาวจีนยูนาน 329 = เดือน 3 (มีนาคม) วันที่ 29 จัดทุกปีในช่วง 29 มี.ค. – 5 เม.ย.",
+        "ระบบ MIS สำหรับเตรียมและบริหารงานแข่งขันกีฬา 329 ชาวจีนยูนาน 329 = เดือน 3 (มีนาคม) วันที่ 29 รอบนี้จัด 27 มี.ค. – 2 เม.ย. (พิธีเปิด 29 มี.ค.)",
       event_date: EVENT_329.start,
       event_end_date: EVENT_329.end,
       planned_budget: committeeSeeds.reduce((sum, item) => sum + item.budget, 0),
@@ -734,10 +734,10 @@ async function main() {
   const meeting = await prisma.meeting.create({
     data: {
       project_id: project.id,
-      title: "ประชุมเปิดแผนเตรียมงาน 329 รอบ 29 มี.ค. – 5 เม.ย. 2570",
+      title: "ประชุมเปิดแผนเตรียมงาน 329 รอบ 27 มี.ค. – 2 เม.ย. 2570",
       meeting_at: new Date("2026-06-05T13:30:00+07:00"),
       notes: "ยืนยันปฏิทินงาน 329 (29 มีนาคม) โครงสร้างคณะกรรมการ งบประมาณ และ Timeline เตรียมงาน 10 เดือนก่อนวันแข่งขัน",
-      decisions: "อนุมัติแผนเตรียมงานรอบ 29 มี.ค. – 5 เม.ย. 2570 และให้ทุกฝ่ายลง Due Date ใน MIS ให้ครบก่อนวันงาน",
+      decisions: "อนุมัติแผนเตรียมงานรอบ 27 มี.ค. – 2 เม.ย. 2570 และให้ทุกฝ่ายลง Due Date ใน MIS ให้ครบก่อนวันงาน",
       created_by: director.id
     }
   });
@@ -761,7 +761,7 @@ async function main() {
   const totalSubtasks = await prisma.subtask.count({ where: { task: { project_id: project.id } } });
   const summary = {
     project: project.name,
-    template: "329 = 29 มีนาคม · รอบ 29 มี.ค. – 5 เม.ย. 2570",
+    template: "329 = 29 มีนาคม · รอบ 27 มี.ค. – 2 เม.ย. 2570",
     totalTasks: refreshedTasks.length,
     totalSubtasks,
     prioritySummary: {
@@ -788,7 +788,7 @@ async function main() {
   const snapshot = await prisma.dashboardSnapshot.create({
     data: {
       project_id: project.id,
-      title: "Seed Snapshot 329 · 29 มี.ค. – 5 เม.ย. 2570",
+      title: "Seed Snapshot 329 · 27 มี.ค. – 2 เม.ย. 2570",
       data: JSON.stringify(summary),
       created_by: director.id
     }
