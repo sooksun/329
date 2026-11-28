@@ -15,6 +15,8 @@ const eslintConfig = [
       "docs/**",
       "deploy/**",
       "prisma/manual-imports/**",
+      "e2e/support/*.cjs",
+      "e2e/.results/**",
       "scripts/add-users/**",
       "scripts/task-report/**",
       "ecosystem.config.js",

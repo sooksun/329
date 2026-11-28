@@ -21,21 +21,26 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 
   let bytes: Buffer;
-  if (isS3Storage() && !report.file_path.includes("\\") && !path.isAbsolute(report.file_path)) {
-    const cfg = s3Config();
-    const s3 = new S3Client({
-      region: cfg.region,
-      endpoint: cfg.endpoint,
-      forcePathStyle: cfg.forcePathStyle,
-      credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey }
-    });
-    const response = await s3.send(new GetObjectCommand({ Bucket: cfg.bucket, Key: report.file_path }));
-    const body = await response.Body?.transformToByteArray();
-    if (!body) return NextResponse.json({ error: "ไฟล์รายงานว่าง" }, { status: 404 });
-    bytes = Buffer.from(body);
-  } else {
-    const absolute = path.isAbsolute(report.file_path) ? report.file_path : path.resolve(process.cwd(), report.file_path);
-    bytes = await readFile(absolute);
+  // ไฟล์หาย/ที่เก็บไฟล์ล่ม → ตอบ 404 พร้อมข้อความ ไม่ใช่ 500 ที่ไม่มีคำอธิบาย
+  try {
+    if (isS3Storage() && !report.file_path.includes("\\") && !path.isAbsolute(report.file_path)) {
+      const cfg = s3Config();
+      const s3 = new S3Client({
+        region: cfg.region,
+        endpoint: cfg.endpoint,
+        forcePathStyle: cfg.forcePathStyle,
+        credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey }
+      });
+      const response = await s3.send(new GetObjectCommand({ Bucket: cfg.bucket, Key: report.file_path }));
+      const body = await response.Body?.transformToByteArray();
+      if (!body) return NextResponse.json({ error: "ไฟล์รายงานว่าง" }, { status: 404 });
+      bytes = Buffer.from(body);
+    } else {
+      const absolute = path.isAbsolute(report.file_path) ? report.file_path : path.resolve(process.cwd(), report.file_path);
+      bytes = await readFile(absolute);
+    }
+  } catch {
+    return NextResponse.json({ error: "ไม่พบไฟล์รายงานบนที่เก็บข้อมูล — กรุณาสร้างรายงานใหม่" }, { status: 404 });
   }
 
   const safeName = `${report.title.replace(/[^\w.\-()\u0E00-\u0E7F ]+/g, "_")}.pptx`;

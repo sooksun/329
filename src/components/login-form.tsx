@@ -3,7 +3,7 @@
 import { ShieldCheck } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
@@ -11,6 +11,9 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  // ปุ่มกดได้หลัง React พร้อมเท่านั้น — กันการส่งฟอร์มแบบ HTML ธรรมดาก่อน hydrate เสร็จ (เน็ตช้า/เครื่องช้า)
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,7 +38,8 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="card w-full max-w-md p-8">
+    // method="post": ถ้าฟอร์มถูกส่งโดยไม่ผ่าน JavaScript รหัสผ่านต้องไม่ไปอยู่ใน URL
+    <form onSubmit={submit} method="post" className="card w-full max-w-md p-8">
       <div className="mb-6 flex items-center gap-3">
         <ShieldCheck className="text-[#123f76]" />
         <div>
@@ -69,7 +73,7 @@ export function LoginForm() {
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || !ready}
         className="h-11 w-full rounded-md bg-[#b68a2e] font-bold text-white transition hover:bg-[#a47925] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? "กำลังเข้าสู่ระบบ..." : "เข้าสู่ระบบ"}

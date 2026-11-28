@@ -287,6 +287,8 @@ function SubtaskCard({
                 <span className="ml-2 text-[#667085]">{item.filename}</span>
               </div>
               <Link
+                // prefetch={false}: ลิงก์ดาวน์โหลดไม่ใช่หน้า — ถ้าปล่อยให้ Next prefetch จะยิงดาวน์โหลดไฟล์ทันทีที่ลิงก์โผล่บนจอ
+                prefetch={false}
                 href={`/api/files/${item.fileAssetId}/download`}
                 className={buttonClasses("ghost")}
                 target="_blank"

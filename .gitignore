@@ -41,3 +41,8 @@ prisma/yunnansports.sql
 
 # บัญชีผู้ใช้/รหัสผ่านที่สร้างด้วย scripts/add-users — ห้าม commit
 storage/credentials/
+
+# playwright e2e (บัญชีทดสอบชั่วคราว + ผลรัน)
+e2e/.auth/
+e2e/.results/
+playwright-report/

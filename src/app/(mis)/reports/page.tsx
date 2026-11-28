@@ -51,6 +51,8 @@ export default async function ReportsPage() {
                       {thaiReportType(report.type)} · {formatThaiDateTime(report.created_at)}
                     </p>
                     <Link
+                      // prefetch={false}: ลิงก์ดาวน์โหลดไม่ใช่หน้า — ถ้าปล่อยให้ Next prefetch จะยิงดาวน์โหลดไฟล์ทันทีที่ลิงก์โผล่บนจอ
+                      prefetch={false}
                       href={`/api/reports/${report.id}/download`}
                       className={linkButtonClasses("ghost", "mt-2 w-full justify-center sm:w-auto")}
                     >

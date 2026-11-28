@@ -79,6 +79,8 @@ export default async function EvidencePage() {
                 {evidence.fileAsset.original_filename} · {evidence.task?.code}
               </p>
               <Link
+                // prefetch={false}: ลิงก์ดาวน์โหลดไม่ใช่หน้า — ถ้าปล่อยให้ Next prefetch จะยิงดาวน์โหลดไฟล์ทันทีที่ลิงก์โผล่บนจอ
+                prefetch={false}
                 href={`/api/files/${evidence.file_asset_id}/download`}
                 className={linkButtonClasses("ghost", "mt-3 w-full justify-center sm:w-auto")}
                 target="_blank"
