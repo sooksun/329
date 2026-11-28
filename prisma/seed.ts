@@ -434,6 +434,30 @@ const taskSeeds: TaskSeed[] = [
   }
 ];
 
+// กรอบงานรอบ 2570 (กำหนดเวลา 5 ระยะ + งานย่อย/ภารกิจที่เพิ่มจากรายการกิจกรรมของคณะทำงาน)
+// ใช้ข้อมูลชุดเดียวกับสคริปต์ที่รันบนฐานข้อมูลจริง เพื่อให้ฐานข้อมูลที่ seed ใหม่ตรงกับ production
+type Framework = {
+  SCHEDULE: [string, string, number, string, string][];
+  NEW_SUBTASKS: [string, string, string[]][];
+  NEW_TASKS: { code: string; title: string; priority: SeedPriority; committee: string; start: string; due: string; subtasks: string[]; outputs: string[] }[];
+  at: (day: string, hour: number) => Date;
+};
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const framework = require("./manual-imports/apply-framework-2570.cjs") as Framework;
+
+for (const [code, , extra] of framework.NEW_SUBTASKS) {
+  const seed = taskSeeds.find((task) => task.code === code);
+  if (seed) seed.subtasks.push(...extra.filter((title) => !seed.subtasks.includes(title)));
+}
+for (const task of framework.NEW_TASKS) {
+  if (taskSeeds.some((seed) => seed.code === task.code)) continue;
+  taskSeeds.push({ code: task.code, title: task.title, priority: task.priority, plan: task.committee, subtasks: task.subtasks, outputs: task.outputs });
+}
+const frameworkDates = new Map<string, { start: Date; due: Date }>([
+  ...framework.SCHEDULE.map(([code, , , start, due]) => [code, { start: framework.at(start, 9), due: framework.at(due, 17) }] as const),
+  ...framework.NEW_TASKS.map((task) => [task.code, { start: framework.at(task.start, 9), due: framework.at(task.due, 17) }] as const)
+]);
+
 function progressFor(index: number, priority: SeedPriority) {
   if (priority === "P3") return 0;
   if (priority === "P0") return [35, 45, 55, 65, 75][index % 5];
@@ -630,7 +654,7 @@ async function main() {
     if (!committee || !plan) throw new Error(`Missing committee/plan for ${seed.plan}`);
 
     const progress = progressFor(i, seed.priority);
-    const { start, due } = scheduleTaskWindow(seed.priority, i, seed.phase ?? "pre");
+    const { start, due } = frameworkDates.get(seed.code) ?? scheduleTaskWindow(seed.priority, i, seed.phase ?? "pre");
     const status: TaskStatus = progress === 0 ? "NOT_STARTED" : i % 13 === 0 ? "DELAYED" : progress >= 60 ? "SUBMITTED" : "IN_PROGRESS";
     const committeeUsers = committeeUsersByCommittee.get(seed.plan);
     const taskOwnerId = committeeUsers?.leadId ?? director.id;
