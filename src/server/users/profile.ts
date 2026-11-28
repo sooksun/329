@@ -6,11 +6,11 @@ export async function updateOwnProfile(
   userId: string,
   input: { name: string; username: string; password?: string; currentPassword?: string }
 ) {
-  const validationError = validateProfileInput(input);
-  if (validationError) throw new Error(validationError);
-
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || user.deleted_at) throw new Error("ไม่พบบัญชีผู้ใช้");
+
+  const validationError = validateProfileInput({ ...input, currentUsername: user.username });
+  if (validationError) throw new Error(validationError);
 
   const username = normalizeUsername(input.username);
   const duplicate = await prisma.user.findFirst({

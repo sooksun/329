@@ -78,11 +78,11 @@ export function AdminUserManager({
           </label>
           <label className="text-sm font-bold">
             ชื่อผู้ใช้
-            <input name="username" className="mt-1 h-11 w-full rounded-md border px-3" pattern="[a-z0-9][a-z0-9._-]{2,31}" required />
+            <input name="username" className="mt-1 h-11 w-full rounded-md border px-3" minLength={6} maxLength={32} autoCapitalize="none" required />
           </label>
           <label className="text-sm font-bold">
             รหัสผ่านเริ่มต้น
-            <input name="password" type="password" className="mt-1 h-11 w-full rounded-md border px-3" minLength={10} required />
+            <input name="password" type="password" className="mt-1 h-11 w-full rounded-md border px-3" minLength={6} required />
           </label>
           <label className="text-sm font-bold">
             บทบาท
@@ -258,7 +258,8 @@ function EditUserDialog({
               name="username"
               defaultValue={user.username}
               className="mt-1 h-11 w-full rounded-md border px-3"
-              pattern="[a-z0-9][a-z0-9._-]{2,31}"
+              maxLength={32}
+              autoCapitalize="none"
               required
             />
           </label>
@@ -269,7 +270,7 @@ function EditUserDialog({
               type="password"
               autoComplete="new-password"
               className="mt-1 h-11 w-full rounded-md border px-3"
-              minLength={10}
+              minLength={6}
               placeholder="เว้นว่างถ้าไม่เปลี่ยน"
             />
           </label>

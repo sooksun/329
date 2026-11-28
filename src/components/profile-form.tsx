@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { toastError, toastSaved } from "@/lib/toast";
+import { PASSWORD_HINT, USERNAME_HINT } from "@/lib/user-account";
 
 type ProfileFormProps = {
   initial: { name: string; username: string };
@@ -30,7 +31,7 @@ export function ProfileForm({ initial }: ProfileFormProps) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error ?? "บันทึกไม่สำเร็จ");
-      toastSaved("บันทึกโปรไฟล์แล้ว — ถ้าเปลี่ยนรหัสผ่าน ให้ใช้รหัสใหม่ครั้งถัดไป");
+      toastSaved("บันทึกโปรไฟล์แล้ว — ถ้าเปลี่ยนชื่อผู้ใช้หรือรหัสผ่าน ให้ใช้ค่าใหม่ในการเข้าสู่ระบบครั้งถัดไป");
       router.refresh();
     } catch (error) {
       toastError(error instanceof Error ? error.message : "บันทึกไม่สำเร็จ");
@@ -52,10 +53,14 @@ export function ProfileForm({ initial }: ProfileFormProps) {
           className="mt-1 h-11 w-full rounded-md border px-3"
           defaultValue={initial.username}
           autoComplete="username"
-          pattern="[a-z0-9][a-z0-9._-]{2,31}"
+          maxLength={32}
+          autoCapitalize="none"
+          spellCheck={false}
           required
         />
-        <span className="mt-1 block text-xs text-[#667085]">ใช้ตัวพิมพ์เล็ก a-z ตัวเลข . _ - อย่างน้อย 3 ตัว</span>
+        <span className="mt-1 block text-xs font-normal text-[#667085]">
+          เปลี่ยนได้ตามต้องการ — {USERNAME_HINT} · ถ้าไม่เปลี่ยน ใช้ชื่อเดิมต่อได้
+        </span>
       </label>
       <hr className="border-[#e7e2d7]" />
       <p className="text-sm font-bold text-[#123f76]">เปลี่ยนรหัสผ่าน (เว้นว่างถ้าไม่เปลี่ยน)</p>
@@ -65,7 +70,17 @@ export function ProfileForm({ initial }: ProfileFormProps) {
       </label>
       <label className="block text-sm font-bold">
         รหัสผ่านใหม่
-        <input name="password" type="password" className="mt-1 h-11 w-full rounded-md border px-3" minLength={6} autoComplete="new-password" />
+        <input
+          name="password"
+          type="password"
+          className="mt-1 h-11 w-full rounded-md border px-3"
+          minLength={6}
+          maxLength={128}
+          pattern="[!-~]{6,128}"
+          title={PASSWORD_HINT}
+          autoComplete="new-password"
+        />
+        <span className="mt-1 block text-xs font-normal text-[#667085]">{PASSWORD_HINT}</span>
       </label>
       <Button type="submit" variant="gold" disabled={saving} className="w-full justify-center sm:w-auto">
         {saving ? "กำลังบันทึก..." : "บันทึกโปรไฟล์"}

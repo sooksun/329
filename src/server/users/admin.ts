@@ -120,8 +120,6 @@ export async function updateUserByAdmin(input: {
 }) {
   const name = input.name.trim();
   if (!name) throw new Error("กรุณาระบุชื่อ-นามสกุล");
-  const usernameError = validateUsername(input.username);
-  if (usernameError) throw new Error(usernameError);
   if (input.password) {
     const passwordError = validatePassword(input.password, { required: true });
     if (passwordError) throw new Error(passwordError);
@@ -132,6 +130,9 @@ export async function updateUserByAdmin(input: {
     include: { roles: { include: { role: true } }, committeeLinks: true }
   });
   if (!existing) throw new Error("ไม่พบบัญชีผู้ใช้");
+  // ชื่อผู้ใช้เดิมที่ไม่ได้เปลี่ยน ไม่ต้องผ่านรูปแบบใหม่ (อย่างน้อย 6 ตัว)
+  const usernameError = validateUsername(input.username, existing.username);
+  if (usernameError) throw new Error(usernameError);
 
   const username = normalizeUsername(input.username);
   const duplicate = await prisma.user.findFirst({
