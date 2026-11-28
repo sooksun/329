@@ -42,7 +42,9 @@ export async function listTaskSummaries(projectId: string) {
     include: {
       committee: true,
       owner: { select: { id: true, name: true } },
-      evidence: { where: { deleted_at: null } }
+      evidence: { where: { deleted_at: null } },
+      // ใช้กรอง "งานของตนเอง" ในหน้า timeline
+      subtasks: { where: { deleted_at: null }, select: { owner_id: true } }
     },
     orderBy: [{ committee_id: "asc" }, { due_date: "asc" }]
   });
@@ -56,6 +58,9 @@ export async function listTasksForEvidenceForm(projectId: string) {
       code: true,
       title: true,
       committee_id: true,
+      owner_id: true,
+      reviewer_id: true,
+      subtasks: { where: { deleted_at: null }, select: { owner_id: true } },
       committee: { select: { name: true } }
     },
     orderBy: { code: "asc" }

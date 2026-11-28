@@ -45,7 +45,12 @@ export async function requireTaskAccess(taskId: string, user: SessionUser, mode:
   // ตรวจสิทธิ์ใช้แค่ field ของภารกิจ + ลิงก์ dependency (route dependencies ใช้) — ไม่โหลด subtasks/evidence/comments ทั้งก้อน
   const task = await prisma.task.findFirst({
     where: { id: taskId, deleted_at: null },
-    include: { dependencies: taskDetailInclude.dependencies, dependents: taskDetailInclude.dependents }
+    include: {
+      dependencies: taskDetailInclude.dependencies,
+      dependents: taskDetailInclude.dependents,
+      // ใช้ตัดสินว่าเป็น "งานของตนเอง" (ผู้รับผิดชอบงานย่อยเห็นภารกิจแม่ได้)
+      subtasks: { where: { deleted_at: null }, select: { owner_id: true } }
+    }
   });
   if (!task) return { error: errors.taskNotFound, status: 404 as const };
 
@@ -54,7 +59,7 @@ export async function requireTaskAccess(taskId: string, user: SessionUser, mode:
     mode === "edit"
       ? canUpdateTask(user, task, access)
       : mode === "comment"
-        ? canCommentOnTask(user, task, access)
+        ? canCommentOnTask(user, task, access) && canViewTask(user, task, access)
         : canViewTask(user, task, access);
   if (!allowed) {
     const message = mode === "edit" ? errors.taskEditCommitteeOnly : errors.forbidden;

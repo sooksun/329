@@ -5,6 +5,10 @@ import { EVENT_329, formatThaiEventPeriod, ganttBarStyle, ganttMonthLabels, proj
 import Link from "next/link";
 import { CardGrid, PageHeader, PageLink, PageStack, SectionCard } from "@/components/page/page-layout";
 import { formatThaiDate } from "@/lib/utils";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
+import { getSessionUser } from "@/server/auth/session";
 import { getTimelinePageData } from "@/server/project/loaders/timeline";
 
 type TimelinePageProps = {
@@ -16,7 +20,11 @@ export default async function TimelinePage({ searchParams }: TimelinePageProps) 
   if (!data) notFound();
   const params = (await searchParams) ?? {};
   const view = params.view === "calendar" ? "calendar" : "gantt";
-  const tasks = [...data.tasks].sort((a, b) => a.start_date.getTime() - b.start_date.getTime());
+  // ผู้ใช้ทั่วไปเห็นเฉพาะงานของตนเอง — กติกาเดียวกับบอร์ดภารกิจ
+  const user = getSessionUser(await getServerSession(authOptions));
+  const access = user ? await getCommitteeAccessContext(user, data.project.id) : null;
+  const visibleTasks = access ? filterTasksByCommitteeAccess(data.tasks, access) : [];
+  const tasks = [...visibleTasks].sort((a, b) => a.start_date.getTime() - b.start_date.getTime());
   // หน้าต่าง Gantt และช่วงวันงานมาจากโปรเจกต์ที่เลือก (เดิม hardcode รอบ 2570)
   const ganttWindow = projectGanttWindow(data.project.event_date, data.project.event_end_date, tasks);
   const monthLabels = ganttMonthLabels(ganttWindow);

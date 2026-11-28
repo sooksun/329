@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { can, permissions } from "@/lib/rbac";
-import type { CommitteeAccessContext } from "@/server/auth/committee-access";
+import type { CommitteeAccessContext, TaskVisibilityFields } from "@/server/auth/committee-access";
 import {
   canEditCommitteeSubtask,
   canEditCommitteeTask,
@@ -44,11 +44,7 @@ export function canCommentOnTask(user: SessionUser, task: { committee_id: string
   return canParticipateInCommitteeTask(user, task, access);
 }
 
-export function canViewTask(
-  user: SessionUser,
-  task: { committee_id: string },
-  access: CommitteeAccessContext
-) {
+export function canViewTask(user: SessionUser, task: TaskVisibilityFields, access: CommitteeAccessContext) {
   return canViewCommitteeTask(user, task, access);
 }
 

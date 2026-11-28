@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   const { task } = access;
   const candidates = await prisma.task.findMany({
     where: { project_id: task.project_id, deleted_at: null, id: { not: taskId } },
-    select: { id: true, code: true, title: true, committee_id: true, status: true },
+    select: { id: true, code: true, title: true, committee_id: true, status: true, owner_id: true, reviewer_id: true, subtasks: { where: { deleted_at: null }, select: { owner_id: true } } },
     orderBy: { code: "asc" }
   });
   const pickerTasks = filterTasksByCommitteeAccess(candidates, access.access);

@@ -6,6 +6,7 @@ import { MeetingManager } from "@/components/meeting-manager";
 import { Badge, Card } from "@/components/ui";
 import { authOptions } from "@/lib/auth";
 import { PageHeader, PageStack, SectionCard, SplitLayout } from "@/components/page/page-layout";
+import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { getSessionUser } from "@/server/auth/session";
 import { getMeetingsPageData } from "@/server/project/loaders/meetings";
 import { canManageMeetings } from "@/server/meetings/access";
@@ -19,6 +20,9 @@ export default async function MeetingsPage() {
   const session = await getServerSession(authOptions);
   const user = getSessionUser(session);
   const canManage = user ? canManageMeetings(user) : false;
+  // รายการภารกิจให้เลือกผูกกับ action item — เฉพาะภารกิจที่ผู้ใช้เห็นได้
+  const access = user ? await getCommitteeAccessContext(user, data.project.id) : null;
+  const pickerTasks = access ? filterTasksByCommitteeAccess(data.tasks, access) : [];
 
   const actionItems = data.meetings.flatMap((meeting) => meeting.actionItems);
 
@@ -32,7 +36,7 @@ export default async function MeetingsPage() {
 
       <MeetingManager
         canManage={canManage}
-        tasks={data.tasks.map((t) => ({ id: t.id, code: t.code, title: t.title }))}
+        tasks={pickerTasks.map((t) => ({ id: t.id, code: t.code, title: t.title }))}
         meetings={data.meetings.map((meeting) => ({
           id: meeting.id,
           title: meeting.title,

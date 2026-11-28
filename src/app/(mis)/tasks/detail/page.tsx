@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import dynamic from "next/dynamic";
 import { getServerSession } from "next-auth";
 import { Badge, Card } from "@/components/ui";
@@ -39,12 +39,23 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
   const canEdit = user && access ? canUpdateTask(user, task, access) : false;
   const canComment = user && access ? canCommentOnTask(user, task, access) : false;
 
+  // เปิดเมนู "รายละเอียดงาน" โดยไม่ระบุงาน แล้วงานแรกของโครงการไม่ใช่งานของตน → พาไปงานแรกที่ตนเองเห็นได้
+  if (!params.id && user && access && !canView) {
+    const candidates = await prisma.task.findMany({
+      where: { project_id: data.project.id, deleted_at: null },
+      orderBy: [{ committee_id: "asc" }, { due_date: "asc" }],
+      select: { id: true, committee_id: true, owner_id: true, reviewer_id: true, subtasks: { where: { deleted_at: null }, select: { owner_id: true } } }
+    });
+    const firstVisible = filterTasksByCommitteeAccess(candidates, access)[0];
+    if (firstVisible) redirect(`/tasks/detail?id=${firstVisible.id}`);
+  }
+
   if (!canView || !user) {
     return (
       <Card className="p-6 text-center sm:p-8">
         <h1 className="text-xl font-black sm:text-2xl">ไม่มีสิทธิ์เข้าถึงภารกิจนี้</h1>
         <p className="mt-2 text-sm text-[#667085]">
-          ภารกิจอยู่ในคณะ <b>{task.committee.name}</b> — แก้ไขได้เฉพาะงานในคณะของตนเอง
+          คุณเห็นได้เฉพาะภารกิจของตนเอง (ที่เป็นเจ้าของงาน ผู้ตรวจ หรือผู้รับผิดชอบงานย่อย)
         </p>
         <PageLink href="/tasks" variant="gold" className="mt-4">
           กลับบอร์ดภารกิจ
@@ -71,7 +82,7 @@ export default async function TaskDetailPage({ searchParams }: TaskDetailPagePro
 
   const allPicker = await prisma.task.findMany({
     where: { project_id: data.project.id, deleted_at: null, id: { not: task.id } },
-    select: { id: true, code: true, title: true, status: true, committee_id: true },
+    select: { id: true, code: true, title: true, status: true, committee_id: true, owner_id: true, reviewer_id: true, subtasks: { where: { deleted_at: null }, select: { owner_id: true } } },
     orderBy: { code: "asc" }
   });
   const scopedPicker = access ? filterTasksByCommitteeAccess(allPicker, access) : allPicker;

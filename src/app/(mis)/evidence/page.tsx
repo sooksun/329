@@ -23,9 +23,9 @@ export default async function EvidencePage() {
   const user = getSessionUser(session);
   const access = user ? await getCommitteeAccessContext(user, data.project.id) : null;
   const scopedTasks = access ? filterTasksByCommitteeAccess(data.tasks, access) : data.tasks;
-  const scopedEvidence = access?.isGlobalAdmin
-    ? data.evidence
-    : data.evidence.filter((item) => access?.committeeIds.includes(item.committee_id));
+  // หลักฐานตามภารกิจที่ตนเองเห็นได้ (ผู้ใช้ทั่วไป = เฉพาะงานของตนเอง)
+  const visibleTaskIds = new Set(scopedTasks.map((task) => task.id));
+  const scopedEvidence = access?.isGlobalAdmin ? data.evidence : data.evidence.filter((item) => Boolean(item.task_id && visibleTaskIds.has(item.task_id)));
   const userIds = Array.from(new Set(scopedEvidence.flatMap((item) => [item.created_by, item.reviewed_by]).filter(Boolean) as string[]));
   const users = userIds.length ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }) : [];
   const userName = new Map(users.map((u) => [u.id, u.name]));
@@ -34,7 +34,7 @@ export default async function EvidencePage() {
     <PageStack>
       <PageHeader
         title="คลังหลักฐาน"
-        subtitle={`${scopedEvidence.length} ชิ้น${access && !access.isGlobalAdmin ? " · เฉพาะคณะของคุณ" : ""}`}
+        subtitle={`${scopedEvidence.length} ชิ้น${access && !access.isGlobalAdmin ? " · เฉพาะงานที่คุณเห็นได้" : ""}`}
       />
 
       {scopedTasks.length ? (

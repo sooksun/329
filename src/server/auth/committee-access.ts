@@ -7,7 +7,40 @@ import { userCanAccessProject } from "@/server/tenant/project-access";
 export type CommitteeAccessContext = {
   committeeIds: string[];
   isGlobalAdmin: boolean;
+  /** ผู้ใช้ของ context นี้ — ใช้กรอง "งานของตนเอง" ในฟังก์ชันที่ไม่ได้รับ user (เช่น filterTasksByCommitteeAccess) */
+  userId?: string;
+  /** เห็นทุกภารกิจในคณะของตนเอง (ผู้บันทึกข้อมูล/ผู้ตรวจหลักฐาน) — คนอื่นเห็นเฉพาะงานของตนเอง */
+  seesWholeCommittee?: boolean;
 };
+
+/** ฟิลด์ของภารกิจที่ใช้ตัดสินว่าเป็น "งานของตนเอง" หรือไม่ */
+export type TaskVisibilityFields = {
+  committee_id: string;
+  owner_id?: string | null;
+  reviewer_id?: string | null;
+  subtasks?: Array<{ owner_id?: string | null }>;
+};
+
+/** บทบาทที่ต้องเห็นทั้งคณะจึงจะทำหน้าที่ได้: ผู้บันทึกข้อมูล (ลงข้อมูลแทนเจ้าของงาน) และผู้ตรวจหลักฐาน */
+export function canSeeWholeCommittee(user: SessionUser) {
+  return can(user.roles, permissions.taskEditCommittee) || can(user.roles, permissions.evidenceReview);
+}
+
+/** งานของตนเอง = เป็นเจ้าของงาน, เป็นผู้ตรวจของภารกิจ หรือรับผิดชอบงานย่อยอย่างน้อย 1 งานในภารกิจนั้น */
+function isOwnTask(task: TaskVisibilityFields, userId: string | undefined) {
+  if (!userId) return false;
+  return (
+    task.owner_id === userId ||
+    task.reviewer_id === userId ||
+    (task.subtasks ?? []).some((subtask) => subtask.owner_id === userId)
+  );
+}
+
+function canSeeTask(task: TaskVisibilityFields, access: CommitteeAccessContext, userId: string | undefined, wholeCommittee: boolean) {
+  if (access.isGlobalAdmin) return true;
+  if (!access.committeeIds.includes(task.committee_id)) return false;
+  return wholeCommittee || isOwnTask(task, userId);
+}
 
 export const getUserCommitteeIds = cache(async (userId: string, projectId?: string) => {
   const links = await prisma.committeeMember.findMany({
@@ -24,7 +57,7 @@ export async function getCommitteeAccessContext(user: SessionUser, projectId: st
   const committeeIds = await getUserCommitteeIds(user.id, projectId);
   // global admin มีผลเฉพาะโปรเจกต์ที่ตนเข้าถึงได้ — กัน Director องค์กร A แก้ข้อมูลองค์กร B ด้วย id
   const isGlobalAdmin = isGlobalTaskAdmin(user) && (await userCanAccessProject(user, projectId));
-  return { committeeIds, isGlobalAdmin };
+  return { committeeIds, isGlobalAdmin, userId: user.id, seesWholeCommittee: canSeeWholeCommittee(user) };
 }
 
 /** Super Admin, ประธานโครงการ, เลขานุการ — เห็นและแก้ไขได้ทุกคณะ */
@@ -36,13 +69,12 @@ export function isGlobalTaskAdmin(user: SessionUser) {
   );
 }
 
-export function canViewCommitteeTask(
-  user: SessionUser,
-  task: { committee_id: string },
-  access: CommitteeAccessContext
-) {
-  if (access.isGlobalAdmin) return true;
-  return access.committeeIds.includes(task.committee_id);
+/**
+ * เห็นภารกิจได้เมื่อ: เป็นผู้ดูแลโครงการ (ทุกคณะ) · เป็นผู้บันทึกข้อมูล/ผู้ตรวจหลักฐานของคณะนั้น (ทั้งคณะ)
+ * · หรือเป็น "งานของตนเอง" ในคณะของตน — ผู้ใช้ทั่วไปและหัวหน้าคณะไม่เห็นงานของคนอื่น
+ */
+export function canViewCommitteeTask(user: SessionUser, task: TaskVisibilityFields, access: CommitteeAccessContext) {
+  return canSeeTask(task, access, user.id, access.seesWholeCommittee ?? canSeeWholeCommittee(user));
 }
 
 /**
@@ -93,12 +125,10 @@ export function canEditCommitteeSubtask(
   return canWorkOnTasks(user) && Boolean(subtask.owner_id) && subtask.owner_id === user.id;
 }
 
-export function filterTasksByCommitteeAccess<T extends { committee_id: string }>(
-  tasks: T[],
-  access: CommitteeAccessContext
-) {
+/** กรองรายการภารกิจให้เหลือเฉพาะที่ผู้ใช้ของ context เห็นได้ (กติกาเดียวกับ canViewCommitteeTask) */
+export function filterTasksByCommitteeAccess<T extends TaskVisibilityFields>(tasks: T[], access: CommitteeAccessContext) {
   if (access.isGlobalAdmin) return tasks;
-  return tasks.filter((task) => access.committeeIds.includes(task.committee_id));
+  return tasks.filter((task) => canSeeTask(task, access, access.userId, access.seesWholeCommittee ?? false));
 }
 
 export function filterCommitteesByAccess<T extends { id: string }>(committees: T[], access: CommitteeAccessContext) {

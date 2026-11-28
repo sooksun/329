@@ -27,6 +27,9 @@ const admin = { id: "adm", roles: ["Super Admin"] };
 const outsider = { id: "u9", roles: ["Viewer"] };
 
 const memberAccess = { committeeIds: [sportCommittee], isGlobalAdmin: false };
+// context ที่ระบบสร้างจริงให้ผู้บันทึกข้อมูล (เห็นทั้งคณะ) และเจ้าหน้าที่ทั่วไป (เห็นเฉพาะงานตนเอง)
+const recorderAccess = { ...memberAccess, userId: "u1", seesWholeCommittee: true };
+const staffAccess = { ...memberAccess, userId: "s1", seesWholeCommittee: false };
 const globalAccess = { committeeIds: [], isGlobalAdmin: true };
 
 describe("RBAC permissions", () => {
@@ -128,7 +131,33 @@ describe("Committee-scoped task access", () => {
       { committee_id: venueCommittee, id: "t2" },
       { committee_id: otherCommittee, id: "t3" }
     ];
-    const scoped = filterTasksByCommitteeAccess(tasks, memberAccess);
+    const scoped = filterTasksByCommitteeAccess(tasks, recorderAccess);
     expect(scoped.map((task) => task.id)).toEqual(["t1"]);
+  });
+
+  it("shows an ordinary user only their own tasks", () => {
+    const staff = { id: "s1", roles: ["Task Owner"] };
+    const lead = { id: "s1", roles: ["Committee Lead"] };
+    const tasks = [
+      { id: "mine", committee_id: sportCommittee, owner_id: "s1" },
+      { id: "review", committee_id: sportCommittee, owner_id: "s2", reviewer_id: "s1" },
+      { id: "sub", committee_id: sportCommittee, owner_id: "s2", subtasks: [{ owner_id: "s3" }, { owner_id: "s1" }] },
+      { id: "colleague", committee_id: sportCommittee, owner_id: "s2", subtasks: [{ owner_id: "s2" }] },
+      { id: "unowned", committee_id: sportCommittee, owner_id: null },
+      { id: "elsewhere", committee_id: venueCommittee, owner_id: "s1" }
+    ];
+    expect(filterTasksByCommitteeAccess(tasks, staffAccess).map((task) => task.id)).toEqual(["mine", "review", "sub"]);
+    for (const task of tasks) {
+      const expected = ["mine", "review", "sub"].includes(task.id);
+      expect(canViewTask(staff, task, staffAccess)).toBe(expected);
+      // หัวหน้าคณะก็เห็นเฉพาะงานของตนเอง
+      expect(canViewTask(lead, task, staffAccess)).toBe(expected);
+    }
+    // ผู้บันทึกข้อมูล/ผู้ตรวจหลักฐานเห็นทั้งคณะ · ผู้ดูแลโครงการเห็นทุกคณะ
+    expect(filterTasksByCommitteeAccess(tasks, recorderAccess)).toHaveLength(5);
+    expect(canViewTask(evidenceReviewer, tasks[3], memberAccess)).toBe(true);
+    expect(filterTasksByCommitteeAccess(tasks, globalAccess)).toHaveLength(6);
+    // context ที่ไม่รู้ว่าใครเป็นผู้ใช้ ต้องไม่เผยงานใดเลย
+    expect(filterTasksByCommitteeAccess(tasks, memberAccess)).toEqual([]);
   });
 });

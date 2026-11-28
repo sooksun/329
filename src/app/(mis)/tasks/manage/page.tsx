@@ -41,9 +41,11 @@ export default async function TaskManagePage() {
         start_date: true,
         due_date: true,
         committee_id: true,
+        owner_id: true,
+        reviewer_id: true,
         committee: { select: { name: true } },
         owner: { select: { id: true, name: true } },
-        subtasks: { where: { deleted_at: null }, orderBy: { created_at: "asc" }, select: { id: true, title: true } }
+        subtasks: { where: { deleted_at: null }, orderBy: { created_at: "asc" }, select: { id: true, title: true, owner_id: true } }
       }
     }),
     prisma.committee.findMany({
@@ -74,7 +76,7 @@ export default async function TaskManagePage() {
     owner_id: task.owner?.id ?? "",
     owner_name: task.owner?.name ?? "",
     can_manage: canManageTask(user, { committee_id: task.committee_id, owner_id: task.owner?.id ?? null }, access),
-    subtasks: task.subtasks
+    subtasks: task.subtasks.map((subtask) => ({ id: subtask.id, title: subtask.title }))
   }));
   const committees: ManagedCommittee[] = filterCommitteesByAccess(allCommittees, access).map((committee) => ({
     id: committee.id,

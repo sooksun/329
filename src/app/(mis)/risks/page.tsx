@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui";
 import { authOptions } from "@/lib/auth";
 import { thaiRiskLevel } from "@/lib/utils";
 import { PageHeader, PageLink, PageStack, SectionCard, SplitLayout } from "@/components/page/page-layout";
-import { getCommitteeAccessContext } from "@/server/auth/committee-access";
+import { filterTasksByCommitteeAccess, getCommitteeAccessContext } from "@/server/auth/committee-access";
 import { getSessionUser } from "@/server/auth/session";
 import { getRisksPageData } from "@/server/project/loaders/risks";
 import { canManageRisksGlobally } from "@/server/risks/access";
@@ -74,7 +74,7 @@ export default async function RisksPage({ searchParams }: RisksPageProps) {
           status: risk.status
         }))}
         committees={data.committees.map((c) => ({ id: c.id, name: c.name }))}
-        tasks={data.tasks.map((t) => ({ id: t.id, code: t.code, title: t.title, committee_id: t.committee_id }))}
+        tasks={(access ? filterTasksByCommitteeAccess(data.tasks, access) : []).map((t) => ({ id: t.id, code: t.code, title: t.title, committee_id: t.committee_id }))}
         canManageGlobal={canManageGlobal}
         manageCommitteeIds={manageCommitteeIds}
       />
